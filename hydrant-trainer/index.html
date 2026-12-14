@@ -37,6 +37,11 @@ svg#scene .hot,svg#scene .hot *{pointer-events:all}
 .hint-ring{fill:none;stroke:#FFD54F;stroke-width:3;stroke-dasharray:6 5;opacity:0;pointer-events:none}
 body.show-hint .hint-ring.on{opacity:1;animation:dash 1s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-22}}
+.photo{position:relative;margin:0 0 8px;border-radius:10px;overflow:hidden;background:#222;height:min(30vh,360px)}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.photo img.on{opacity:1}
+.photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;font-size:.72rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.photo .stagebadge{position:absolute;top:8px;left:8px;font-size:.75rem;font-weight:700;color:#fff;background:rgba(198,40,40,.9);padding:3px 9px;border-radius:99px}
 .steps{list-style:none;margin:0;padding:0;counter-reset:s}
 .steps li{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--rule);color:var(--ink-3)}
 .steps li:last-child{border-bottom:0}
@@ -89,11 +94,20 @@ a{color:var(--blue)}
   <header>
     <span class="tag">교육용 · 초안</span>
     <h1>옥내소화전 사용 훈련 시뮬레이터</h1>
-    <p>그림 속 장치를 순서대로 눌러 불을 꺼 보세요. 순서를 틀리면 왜 틀렸는지 알려 드립니다.</p>
+    <p>위 사진으로 상황을 보고, 아래 그림 속 장치를 순서대로 눌러 불을 꺼 보세요. 순서를 틀리면 왜 틀렸는지 알려 드립니다.</p>
   </header>
 
   <div class="grid">
     <section class="card stage" aria-label="훈련 장면">
+      <figure class="photo" id="photo" aria-live="polite">
+        <img src="img/hydrant-1-scene.jpg" class="on" alt="복도 벽의 빨간 옥내소화전함과 바닥 휴지통에서 난 작은 불" data-k="0">
+        <img src="img/hydrant-2-alarm.jpg" alt="손가락으로 발신기 버튼을 누르고 표시등이 켜진 모습" data-k="1" loading="lazy">
+        <img src="img/hydrant-3-hose.jpg" alt="소화전함 문을 열고 호스를 펼쳐 노즐을 든 모습" data-k="2" loading="lazy">
+        <img src="img/hydrant-4-valve.jpg" alt="소화전함 안 앵글밸브 핸들을 돌리는 손" data-k="3" loading="lazy">
+        <img src="img/hydrant-5-spray.jpg" alt="두 손으로 노즐을 잡고 불을 향해 방수하는 모습" data-k="4" loading="lazy">
+        <span class="stagebadge" id="photoBadge">상황 발생</span>
+        <figcaption>AI(Gemini)로 생성한 참고 사진입니다. 실제 설비 모양과 다를 수 있어요.</figcaption>
+      </figure>
       <svg id="scene" viewBox="0 0 400 470" role="img" aria-label="옥내소화전함과 화재 장면">
         <defs>
           <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8D2C6"/><stop offset="1" stop-color="#C3BBAC"/></linearGradient>
@@ -287,6 +301,11 @@ a{color:var(--blue)}
     aimTop: ['불꽃이 아니라 밑부분을', '불꽃 윗부분에 뿌리면 물이 대부분 흩어집니다. 타고 있는 물건(불의 밑부분)을 겨누세요.'],
   };
 
+  const PHOTO_LABEL=['상황 발생','1. 비상벨','2. 호스 전개','3. 밸브 개방','4. 방수'];
+  function photo(k){
+    document.querySelectorAll('#photo img').forEach(im=>im.classList.toggle('on', +im.dataset.k===k));
+    $('photoBadge').textContent = PHOTO_LABEL[k];
+  }
   function feedback(kind, title, body){
     const fb = $('fb');
     fb.className = 'fb ' + kind;
@@ -347,7 +366,7 @@ a{color:var(--blue)}
     pos++;
     if (a === 'alarm'){
       $('alarmBtn').setAttribute('fill', '#B71C1C');
-      startBell(); startAt = startAt || Date.now();
+      startBell(); startAt = startAt || Date.now(); photo(1);
       feedback('ok', '✓ 경보 울림', '좋아요. 주변 사람들이 대피를 시작하고 119 신고가 이뤄지도록 합니다. 이제 소화전함을 여세요.');
       $('hotDoor').style.display = '';
     } else if (a === 'door'){
@@ -358,7 +377,7 @@ a{color:var(--blue)}
     } else if (a === 'hose'){
       $('hoseRack').setAttribute('opacity', .25);
       ['hoseLine','hoseLineEdge','nozzleOut','hoseHint'].forEach(id => $(id).setAttribute('opacity', 1));
-      $('hotHose').style.display = 'none';
+      $('hotHose').style.display = 'none'; photo(2);
       $('hotFireBase').style.display = ''; $('hotFireTop').style.display = '';
       feedback('ok', '✓ 호스 전개', '노즐을 잡고 호스를 화점 가까이 꺾이지 않게 펼쳤습니다. 이제 밸브를 여세요.');
     } else if (a === 'valve'){
@@ -384,7 +403,7 @@ a{color:var(--blue)}
       feedback('info', '↺ 도는 중 (' + valveTurns + '/3)', '맞는 방향이에요. 조금 더 돌리세요.');
     } else {
       $('valveCtrl').classList.remove('on'); $('hotValve').style.display = 'none';
-      $('hoseLine').setAttribute('stroke-width', 9);
+      $('hoseLine').setAttribute('stroke-width', 9); photo(3);
       pos++;
       feedback('ok', '✓ 밸브 개방', '호스에 물이 찼습니다. 이제 노즐을 화점에 겨누세요. 어디를 겨눠야 할까요?');
       renderSteps();
@@ -404,7 +423,7 @@ a{color:var(--blue)}
     if (e) e.preventDefault();
     if (pos !== ACTIONS.length - 1 || holding) return;
     holding = true; $('sprayBtn').classList.add('holding');
-    $('water').setAttribute('opacity', 1);
+    $('water').setAttribute('opacity', 1); photo(4);
     feedback('info', '방수 중…', '버튼에서 손을 떼지 말고 불이 꺼질 때까지 유지하세요.');
     rafId = requestAnimationFrame(sprayTick);
   }
@@ -430,6 +449,7 @@ a{color:var(--blue)}
   }
 
   function reset(){
+    photo(0);
     pos = 0; mistakes = 0; valveTurns = 0; fire = 1; startAt = 0; holding = false;
     clearInterval(bellTimer); cancelAnimationFrame(rafId);
     $('meta').textContent = '실수 0회';
