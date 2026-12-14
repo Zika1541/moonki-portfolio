@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>스프링클러와 화재감지기, 눈으로 보는 작동 원리</title>
+<meta name="description" content="스프링클러 헤드가 열을 받아 물을 뿌리기까지의 과정을 3D로, 화재감지기 종류별 원리를 애니메이션으로 설명하는 교육용 페이지" />
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#14181f; --muted:#5b6472; --line:#e3e6eb;
+    --accent:#c2410c; --accent-soft:#fff1e8; --water:#2563eb; --air:#cbd5e1; --ok:#15803d;
+    --font:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',-apple-system,BlinkMacSystemFont,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;word-break:keep-all}
+  a{color:#1d4ed8}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  header.top{background:#fff;border-bottom:1px solid var(--line)}
+  header.top .wrap{padding-top:36px;padding-bottom:28px}
+  .eyebrow{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.02em}
+  h1{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:6px 0 10px;letter-spacing:-.02em}
+  .lead{color:var(--muted);max-width:760px;margin:0}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  nav.toc a{font-size:13px;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px 11px;border-radius:999px}
+  nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+  .notice{margin-top:18px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:10px;padding:10px 14px;font-size:13.5px}
+  section{padding:44px 0 8px}
+  h2{font-size:24px;letter-spacing:-.01em;margin:0 0 6px}
+  h2 .num{color:var(--accent);margin-right:8px}
+  .sub{color:var(--muted);margin:0 0 18px;max-width:820px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+  .grid-3d{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+  @media (max-width:900px){.grid-3d{grid-template-columns:1fr}}
+  #stage{position:relative;height:560px;border-radius:14px;overflow:hidden;background:linear-gradient(#e9edf2,#f8fafc)}
+  #stage canvas{display:block}
+  #labels{position:absolute;inset:0;pointer-events:none}
+  .lbl{position:absolute;transform:translate(10px,-50%);font-size:12px;font-weight:600;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap;color:#1f2937}
+  .lbl.left{transform:translate(calc(-100% - 10px),-50%)}
+  .lbl.left::before{left:auto;right:-10px}
+  .lbl::before{content:"";position:absolute;left:-10px;top:50%;width:9px;height:1px;background:#64748b}
+  .hud{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;min-width:210px}
+  .hud .row{display:flex;justify-content:space-between;gap:14px}
+  .hud b{font-variant-numeric:tabular-nums}
+  .bar{height:6px;background:#e5e7eb;border-radius:3px;margin:3px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#dc2626)}
+  .hint{position:absolute;right:12px;bottom:10px;font-size:12px;color:#64748b}
+  .panel{padding:16px}
+  .panel h3{font-size:15px;margin:0 0 8px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+  select,input[type=range]{width:100%}
+  select{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{flex:1;font:inherit;font-size:13px;padding:7px 4px;border:0;background:#fff;cursor:pointer}
+  .seg button.on{background:var(--ink);color:#fff}
+  .btns{display:flex;gap:8px;margin:4px 0 14px}
+  .btn{font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border-radius:9px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .btn.fire{background:var(--accent);border-color:var(--accent)}
+  .btn:disabled{opacity:.45;cursor:default}
+  ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+  ol.steps li{counter-increment:s;position:relative;padding:7px 0 7px 34px;font-size:13.5px;color:#94a3b8;border-top:1px dashed var(--line)}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:24px;height:24px;border-radius:50%;background:#e5e7eb;color:#64748b;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+  ol.steps li.done{color:var(--ink)}
+  ol.steps li.done::before{background:#1f2937;color:#fff}
+  ol.steps li.now{color:var(--ink);font-weight:600}
+  ol.steps li.now::before{background:var(--accent);color:#fff}
+  .chk{display:flex;align-items:center;gap:6px;font-size:13px}
+  .note{font-size:12.5px;color:var(--muted)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:800px){.two{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:#f1f3f6;font-size:13px}
+  tr.hit td{background:var(--accent-soft);font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:6px;margin:3px 8px 3px 0;font-size:13px}
+  .chip i{width:12px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.25);display:inline-block}
+  .big{font-size:28px;font-weight:800;color:var(--accent)}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .tabs button{font:inherit;font-size:14px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sys{padding:16px}
+  .sys svg{width:100%;height:auto;display:block;background:#fbfcfd;border:1px solid var(--line);border-radius:10px}
+  .sysinfo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+  @media (max-width:800px){.sysinfo{grid-template-columns:1fr 1fr}}
+  .sysinfo div{background:var(--bg);border-radius:9px;padding:8px 10px;font-size:13px}
+  .sysinfo b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .syslog{font-size:14px;min-height:46px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0;margin-top:10px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:22px;height:6px;border-radius:3px}
+  .det-group{margin:22px 0 8px;font-size:16px}
+  .det-group small{color:var(--muted);font-weight:400;margin-left:6px}
+  .dets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .det{padding:14px;display:flex;flex-direction:column}
+  .det h4{margin:0;font-size:16px}
+  .det .tag{font-size:12px;color:var(--accent);font-weight:700}
+  .det svg{width:100%;height:auto;background:#fbfcfd;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+  .det p{margin:0 0 8px;font-size:13.5px;color:#334155}
+  .det .ctl{display:flex;gap:8px;align-items:center;margin-top:auto;flex-wrap:wrap}
+  .det .ctl .btn{font-size:13px;padding:7px 12px}
+  .det .state{font-size:12.5px;font-weight:700;margin-left:auto}
+  .state.alarm{color:#dc2626}.state.idle{color:#64748b}.state.safe{color:var(--ok)}
+  .fix td:first-child{color:#64748b;width:38%}
+  .src li{margin-bottom:6px;font-size:14px}
+  footer{margin-top:40px;padding:26px 0 50px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .tblwrap{overflow-x:auto}
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/" } }
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">소방설비 교육용 시각화 · 초안</div>
+    <h1>스프링클러와 화재감지기,<br>눈으로 보는 작동 원리</h1>
+    <p class="lead">스프링클러 헤드가 열을 받아 물을 뿌리기까지를 3D로 돌려 보고, 화재감지기가 종류별로 무엇을 감지해 경보를 내는지 애니메이션으로 비교합니다. 내용은 국내 화재안전기술기준(NFTC 103·203)과 형식승인 기준을 바탕으로 정리했습니다.</p>
+    <nav class="toc">
+      <a href="#s1">1. 헤드 3D</a>
+      <a href="#s2">2. 표시온도 고르기</a>
+      <a href="#s3">3. 설비 방식 5가지</a>
+      <a href="#s4">4. 감지기 원리</a>
+      <a href="#s5">5. 감지기 비교표</a>
+      <a href="#s6">6. 흔한 오해 바로잡기</a>
+      <a href="#s7">출처</a>
+    </nav>
+    <div class="notice"><b>교육용 자료입니다.</b> 원리를 이해하기 위한 단순화된 모형이며, 온도 변화 속도와 형상은 실제와 다릅니다. 설계·시공·점검·감리에는 반드시 현행 화재안전기술기준 원문과 제품의 형식승인 자료를 확인하고 소방 전문가와 상의하세요.</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1. 3D -->
+<section id="s1">
+  <h2><span class="num">1</span>스프링클러 헤드는 어떻게 열리나</h2>
+  <p class="sub">평소에는 감열체(유리벌브 또는 퓨지블링크)가 캡을 눌러 물길을 막고 있습니다. 천장 공기가 뜨거워지면 감열체가 깨지거나 녹아 버팀이 사라지고, 배관 속 압력수가 캡을 밀어내며 쏟아져 나와 디플렉터(반사판)에 부딪혀 둥글게 퍼집니다. 헤드 자체에는 전기가 필요 없습니다.</p>
+  <div class="grid-3d">
+    <div id="stage" class="card">
+      <div id="labels"></div>
+      <div class="hud">
+        <div class="row"><span>천장 공기온도</span><b id="tAir">20.0 ℃</b></div>
+        <div class="bar"><i id="barAir"></i></div>
+        <div class="row"><span>감열체 온도</span><b id="tEl">20.0 ℃</b></div>
+        <div class="bar"><i id="barEl"></i></div>
+        <div class="row"><span>표시온도</span><b id="tRate">68 ℃</b></div>
+        <div class="row"><span>경과(모형 시간)</span><b id="tSim">0 초</b></div>
+      </div>
+      <div class="hint">드래그로 회전 · 휠로 확대</div>
+    </div>
+    <div class="card panel">
+      <div class="field">
+        <label>헤드 감열체</label>
+        <div class="seg" id="segType">
+          <button data-v="bulb" class="on">유리벌브형</button>
+          <button data-v="link">퓨지블링크형</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="selRate">표시온도</label>
+        <select id="selRate"></select>
+      </div>
+      <div class="field">
+        <label>반응 특성</label>
+        <div class="seg" id="segResp">
+          <button data-v="std" class="on">표준반응형</button>
+          <button data-v="fast">조기반응형</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="selGrow">화재 성장 속도</label>
+        <select id="selGrow">
+          <option value="slow">느림</option>
+          <option value="mid" selected>보통</option>
+          <option value="fast">빠름</option>
+        </select>
+      </div>
+      <div class="btns">
+        <button class="btn fire" id="btnFire">화재 시작</button>
+        <button class="btn ghost" id="btnReset">초기화</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkLabel" checked> 부품 이름 표시</label>
+      <h3 style="margin-top:14px">진행 단계</h3>
+      <ol class="steps" id="steps">
+        <li>평상시: 감열체가 캡을 눌러 물을 막고 있음</li>
+        <li>화재로 천장 공기가 뜨거워지고, 감열체가 뒤따라 데워짐</li>
+        <li id="stepBreak">감열체 온도가 표시온도에 이르면 유리벌브 파열</li>
+        <li>캡이 빠지고 압력수가 쏟아져 디플렉터에 부딪혀 살수</li>
+        <li>살수로 천장 온도가 내려가고 화세가 억제됨</li>
+      </ol>
+      <p class="note" style="margin-top:10px">감열체는 공기보다 늦게 데워집니다. 그래서 공기온도가 표시온도를 넘은 뒤에야 작동합니다. 조기반응형은 이 늦음이 작아 더 빨리 열립니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. rating -->
+<section id="s2">
+  <h2><span class="num">2</span>표시온도는 설치 장소 온도로 고른다</h2>
+  <p class="sub">폐쇄형 헤드는 설치 장소의 평상시 최고 주위온도에 맞춰 표시온도를 고릅니다(NFTC 103). 너무 낮으면 여름철 열기에 오작동하고, 너무 높으면 화재 때 늦게 열립니다.</p>
+  <div class="two">
+    <div class="card panel">
+      <div class="field">
+        <label for="ambient">설치 장소의 최고 주위온도: <span id="ambVal">30</span> ℃</label>
+        <input type="range" id="ambient" min="0" max="130" value="30">
+      </div>
+      <div>필요한 표시온도</div>
+      <div class="big" id="needRate">79 ℃ 미만</div>
+      <div id="chips" style="margin-top:8px"></div>
+      <p class="note">높이 4m 이상인 공장·창고(랙식 창고 포함)는 주위온도와 관계없이 표시온도 121℃ 이상 헤드를 쓸 수 있습니다.</p>
+    </div>
+    <div class="card panel">
+      <table id="rateTbl">
+        <thead><tr><th>설치 장소 최고 주위온도</th><th>헤드 표시온도</th></tr></thead>
+        <tbody>
+          <tr data-lo="-99" data-hi="39"><td>39℃ 미만</td><td>79℃ 미만</td></tr>
+          <tr data-lo="39" data-hi="64"><td>39℃ 이상 64℃ 미만</td><td>79℃ 이상 121℃ 미만</td></tr>
+          <tr data-lo="64" data-hi="106"><td>64℃ 이상 106℃ 미만</td><td>121℃ 이상 162℃ 미만</td></tr>
+          <tr data-lo="106" data-hi="999"><td>106℃ 이상</td><td>162℃ 이상</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:10px">유리벌브 액체 색은 표시온도를 알려 줍니다. 대표적으로 57℃ 주황, 68℃ 빨강, 79℃ 노랑, 93℃ 초록, 141℃ 파랑, 182℃ 자주, 그 이상 검정입니다. 제품마다 차이가 있을 수 있으니 형식승인 표시와 제조사 자료를 확인하세요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. systems -->
+<section id="s3">
+  <h2><span class="num">3</span>스프링클러설비 방식 5가지</h2>
+  <p class="sub">방식은 밸브 뒤쪽 배관(2차측)에 평소 무엇이 차 있느냐, 그리고 밸브를 무엇이 여느냐로 갈립니다. 방식을 고르고 <b>작동 재생</b>을 눌러 보세요.</p>
+  <div class="card sys">
+    <div class="tabs" id="sysTabs"></div>
+    <svg id="sysSvg" viewBox="0 0 900 260" aria-label="스프링클러설비 계통도"></svg>
+    <div class="legend">
+      <span><i style="background:var(--water)"></i>가압수</span>
+      <span><i style="background:#94a3b8"></i>압축공기</span>
+      <span><i style="background:#e5e7eb;border:1px solid #cbd5e1"></i>대기압·저압 공기</span>
+      <span><i style="background:#818cf8"></i>부압수</span>
+    </div>
+    <div class="sysinfo" id="sysInfo"></div>
+    <div class="btns" style="margin-bottom:0"><button class="btn fire" id="sysPlay">작동 재생</button><button class="btn ghost" id="sysReset">처음으로</button></div>
+    <div class="syslog" id="sysLog"></div>
+  </div>
+</section>
+
+<!-- 4. detectors -->
+<section id="s4">
+  <h2><span class="num">4</span>화재감지기는 무엇을 감지하나</h2>
+  <p class="sub">감지기는 크게 <b>열</b>을 보는 것과 <b>연기</b>를 보는 것으로 나뉩니다. 열감지기는 다시 온도가 <b>빠르게 오르는 것</b>을 보는 차동식, <b>정해진 온도</b>에 이르는 것을 보는 정온식, 둘을 합친 보상식으로 나뉩니다. 차동식 중에서 천장 넓은 범위를 하나의 감지기로 보는 것이 <b>분포형</b>(공기관식·열전대식·열반도체식), 한 지점을 보는 것이 <b>스포트형</b>입니다.</p>
+
+  <div class="det-group">열감지기 · 차동식 분포형 <small>넓은 범위의 온도 상승을 감지</small></div>
+  <div class="dets">
+    <div class="card det" data-det="tube">
+      <span class="tag">차동식 분포형</span><h4>공기관식</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>천장에 가는 구리 공기관을 둘러 칩니다. 한 구역이 빠르게 뜨거워지면 관 속 공기가 팽창해 검출부의 다이어프램을 밀어 올리고 접점이 닫힙니다.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+    </div>
+    <div class="card det" data-det="tc">
+      <span class="tag">차동식 분포형</span><h4>열전대식</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>서로 다른 두 금속을 붙인 열전대를 천장에 직렬로 답니다. 접점이 데워지면 온도차에 따라 열기전력(제벡 효과)이 생기고, 검출부의 미터릴레이가 이를 읽어 접점을 닫습니다.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+    </div>
+    <div class="card det" data-det="semi">
+      <span class="tag">차동식 분포형</span><h4>열반도체식</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>수열판에 붙인 열반도체 소자가 빠른 온도 상승을 받으면 열기전력을 냅니다. 열전대보다 기전력이 커서 감지부 하나로 더 넓은 면적을 맡을 수 있고, 검출부의 미터릴레이가 작동합니다.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+    </div>
+  </div>
+
+  <div class="det-group">열감지기 · 스포트형 <small>한 지점의 열을 감지</small></div>
+  <div class="dets">
+    <div class="card det" data-det="spot">
+      <span class="tag">차동식 스포트형</span><h4>공기팽창식</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>감지기 안 작은 공기실의 공기가 팽창해 다이어프램을 밀어 접점을 닫습니다. 난방처럼 천천히 오르는 온도는 리크 구멍으로 공기가 빠져 작동하지 않습니다.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button>
+        <select class="mode"><option value="fast">급격한 상승(화재)</option><option value="slow">완만한 상승(난방)</option></select>
+        <span class="state idle">대기</span></div>
+    </div>
+    <div class="card det" data-det="fixed">
+      <span class="tag">정온식 스포트형</span><h4>바이메탈식</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>열팽창률이 다른 두 금속을 붙인 바이메탈이 정해진 온도(공칭작동온도, 그림에서는 예시로 70℃)에서 휘어 접점을 닫습니다. 오르는 속도와 상관없이 온도만 봅니다. 평소 온도 변화가 큰 주방·보일러실 등에 씁니다.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+    </div>
+  </div>
+
+  <div class="det-group">연기감지기 <small>열보다 먼저 나오는 연기를 감지</small></div>
+  <div class="dets">
+    <div class="card det" data-det="ion">
+      <span class="tag">이온화식 스포트형</span><h4>이온화식</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>미량의 방사선원이 감지실 공기를 이온화해 전극 사이에 작은 전류가 흐릅니다. 연기 입자가 들어와 이온에 달라붙으면 전류가 줄고, 이 감소를 감지해 경보합니다.</p>
+      <div class="ctl"><button class="btn">▶ 연기 유입</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+    </div>
+    <div class="card det" data-det="photo">
+      <span class="tag">광전식 스포트형</span><h4>광전식(산란광)</h4>
+      <svg viewBox="0 0 320 180"></svg>
+      <p>어두운 감지실에서 발광부가 빛을 쏘지만 수광부는 빛길에서 비켜 있습니다. 연기가 들어오면 빛이 연기 입자에 흩어져(산란) 수광부에 닿고, 그 빛의 양으로 경보합니다.</p>
+      <div class="ctl"><button class="btn">▶ 연기 유입</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. table -->
+<section id="s5">
+  <h2><span class="num">5</span>감지기 한눈에 비교</h2>
+  <p class="sub">감지기 선택과 설치 간격은 장소의 높이, 용도, 평소 환경(먼지·수증기·온도 변화)에 따라 화재안전기술기준(NFTC 203)이 정합니다. 아래 수치는 이해를 돕기 위한 대표 예시입니다.</p>
+  <div class="card tblwrap">
+    <table>
+      <thead><tr><th>종류</th><th>감지 대상</th><th>원리</th><th>장점</th><th>약점·주의</th></tr></thead>
+      <tbody>
+        <tr><td><b>공기관식</b><br><span class="note">차동식 분포형</span></td><td>넓은 구역의 급격한 온도 상승</td><td>공기관 속 공기 팽창 → 다이어프램 → 접점</td><td>넓고 천장 높은 공간을 하나로 감시</td><td>공기관 노출 길이 감지구역마다 20m 이상, 검출부 하나에 접속하는 공기관 100m 이하. 관 찌그러짐·누설 점검 필요</td></tr>
+        <tr><td><b>열전대식</b><br><span class="note">차동식 분포형</span></td><td>넓은 구역의 급격한 온도 상승</td><td>열전대의 열기전력 → 미터릴레이</td><td>관 대신 전선 배선이라 시공이 간단</td><td>열전대부는 바닥면적 18㎡(내화구조 22㎡)마다 1개 이상, 검출부 하나에 20개 이하</td></tr>
+        <tr><td><b>열반도체식</b><br><span class="note">차동식 분포형</span></td><td>넓은 구역의 급격한 온도 상승</td><td>열반도체 소자의 열기전력 → 미터릴레이</td><td>감지부 하나가 맡는 면적이 큼</td><td>감지부 수와 면적은 설치 높이·종별 표로 정함</td></tr>
+        <tr><td><b>공기팽창식</b><br><span class="note">차동식 스포트형</span></td><td>한 지점의 급격한 온도 상승</td><td>공기실 팽창 → 다이어프램 → 접점, 리크 구멍으로 완만한 변화 무시</td><td>거실·사무실 등 일반 장소에 가장 흔함</td><td>평소 온도가 급변하는 곳(주방 등)은 오동작 우려</td></tr>
+        <tr><td><b>정온식</b><br><span class="note">스포트형·감지선형</span></td><td>정해진 온도 도달</td><td>바이메탈·가용절연물 등</td><td>온도 변화가 큰 곳에서도 오동작이 적음</td><td>공칭작동온도는 설치 장소 최고 주위온도보다 20℃ 이상 높게. 차동식보다 늦게 작동</td></tr>
+        <tr><td><b>이온화식</b><br><span class="note">연기 스포트형</span></td><td>연기(특히 작은 입자)</td><td>이온 전류 감소</td><td>불꽃 화재의 작은 연기 입자에 민감</td><td>방사선원 사용, 바람·먼지 영향</td></tr>
+        <tr><td><b>광전식</b><br><span class="note">연기 스포트형·분리형</span></td><td>연기(눈에 보이는 큰 입자)</td><td>스포트형은 산란광, 분리형은 빛이 가려지는 정도(감광)</td><td>훈소(연기만 나는 불)에 강함, 분리형은 넓고 높은 공간</td><td>수증기·먼지·벌레로 오동작 가능</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 6. fixes -->
+<section id="s6">
+  <h2><span class="num">6</span>흔한 오해 바로잡기</h2>
+  <p class="sub">이 페이지의 출발점이 된 블로그 글(2015년, 시공 업체 소개 글)의 설명을 기준과 대조해 보완했습니다.</p>
+  <div class="card tblwrap">
+    <table class="fix">
+      <thead><tr><th>원문 표현(요지)</th><th>보완 설명</th></tr></thead>
+      <tbody>
+        <tr><td>“연기식 감지기 종류: 차동식 스포트형, 정온식 스포트형, 광전식 …”</td><td>차동식과 정온식은 <b>열감지기</b>입니다. 연기감지기는 이온화식과 광전식입니다. 글 마지막의 “열을 감지해 화재를 알려주는 연기감지기”도 열감지기를 가리킵니다.</td></tr>
+        <tr><td>“차동식 스포트형도 공기압식, 열전대식, 열반도체식이 있다”</td><td>열전대식·열반도체식은 <b>차동식 분포형</b>입니다. 분포형에는 공기관식도 있습니다. 스포트형에는 공기팽창식과 열기전력식이 있습니다.</td></tr>
+        <tr><td>“열반도체식은 온도가 오르면 저항이 작아져 릴레이라는 반도체가 작동”</td><td>열반도체 소자가 온도 상승을 받아 <b>열기전력</b>을 내고, 검출부의 <b>미터릴레이</b>가 그 전압으로 접점을 닫습니다. 미터릴레이는 반도체가 아니라 계기형 계전기입니다.</td></tr>
+        <tr><td>“헤드 안 촛농처럼 생긴 것이 녹으면서 스프링이 작동”</td><td>낮은 온도에서 녹는 합금(땜납)으로 붙인 <b>퓨지블링크형</b> 설명으로는 맞습니다. 다만 국내에서 흔한 <b>유리벌브형</b>은 녹는 것이 아니라, 벌브 속 액체가 팽창해 유리가 깨지는 방식입니다. 물을 밀어내는 힘은 스프링이 아니라 배관의 수압입니다.</td></tr>
+        <tr><td>“별도의 동력원 없이 오로지 물의 힘으로만 뿌린다”</td><td>헤드 자체는 전기 없이 열로 열립니다. 하지만 그 “물의 힘”은 펌프·고가수조·압력수조 같은 <b>가압송수장치</b>가 만듭니다. 준비작동식·일제살수식은 감지기와 전기 신호로 밸브를 엽니다.</td></tr>
+        <tr><td>“헤드 말단까지 물이 가득 차 있는 것이 습식”</td><td>맞습니다. 그 밖에 건식·준비작동식·부압식·일제살수식이 있습니다(3장 참고).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="s7">
+  <h2>출처와 기준</h2>
+  <p class="sub">이 초안의 수치는 아래 자료에서 확인했습니다. 화재안전기준은 계속 개정되므로 원문 조항은 국가법령정보센터에서 최신본을 확인하세요.</p>
+  <div class="card panel">
+    <ul class="src">
+      <li>소방청, 「스프링클러설비의 화재안전기술기준(NFTC 103)」: 표시온도 선정표, 헤드 방수압력 0.1MPa 이상·방수량 80L/min 이상, 설비 방식 정의. <a href="https://www.law.go.kr/행정규칙/스프링클러설비의화재안전기술기준(NFTC103)" target="_blank" rel="noopener">국가법령정보센터</a></li>
+      <li>소방청, 「자동화재탐지설비 및 시각경보장치의 화재안전기술기준(NFTC 203)」: 감지기 종류와 설치 기준. 성능기준(NFPC 203)은 2025.12.24 고시, 2026.3.1 시행으로 개정되었습니다. <a href="https://www.law.go.kr/행정규칙/자동화재탐지설비및시각경보장치의화재안전기술기준(NFTC203)" target="_blank" rel="noopener">국가법령정보센터</a> · <a href="https://www.incheon.go.kr/119/NE030101/3055415" target="_blank" rel="noopener">인천소방본부 개정 안내</a></li>
+      <li>「감지기의 형식승인 및 제품검사의 기술기준」, 「스프링클러헤드의 형식승인 및 제품검사의 기술기준」(소방청 고시): 감지기 형식 분류, 헤드 표시온도·색 표시.</li>
+      <li>국내 스프링클러 사양설계의 헤드 압력·유량(0.1MPa·80L/min) 기준을 분석한 논문. <a href="https://koreascience.kr/article/JAKO201333651340163.pdf" target="_blank" rel="noopener">KoreaScience</a></li>
+      <li>Viking, Sprinkler bulb temperature &amp; color chart (유리벌브 색 대응). <a href="https://www.vikinggroupinc.com/sites/default/files/migrated/SR-bulb_chart_new-branding.pdf" target="_blank" rel="noopener">PDF</a></li>
+      <li>원문 블로그: <a href="https://blog.naver.com/khthoon/220554928231" target="_blank" rel="noopener">스프링클러 설비, 역할과 원리</a> · <a href="https://blog.naver.com/khthoon/220552375819" target="_blank" rel="noopener">연기식감지기 종류</a></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    교육용 시각화 초안입니다. 법적 효력이 없으며 설계·시공·점검의 근거로 쓸 수 없습니다. 3D 렌더링: three.js (MIT License).
+  </div>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+
+/* ---------------- 1. 3D sprinkler head ---------------- */
+const BULB = [
+  {t:57, c:'#f97316', n:'주황'}, {t:68, c:'#dc2626', n:'빨강'}, {t:79, c:'#facc15', n:'노랑'},
+  {t:93, c:'#16a34a', n:'초록'}, {t:141,c:'#2563eb', n:'파랑'}, {t:182,c:'#a855f7', n:'자주'}
+];
+const LINK = [{t:72},{t:96},{t:139}];
+const stage = document.getElementById('stage');
+const labelsEl = document.getElementById('labels');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(6.2, 0.2, 8.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.2, -0.7, 0);
+controls.enableDamping = true;
+controls.minDistance = 2.5; controls.maxDistance = 14;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(4,6,5); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0xffeedd, 0.8); dl2.position.set(-5,-2,-3); scene.add(dl2);
+const fireLight = new THREE.PointLight(0xff7a1a, 0, 12); fireLight.position.set(1.4,-3.2,0.6); scene.add(fireLight);
+
+const brass = new THREE.MeshStandardMaterial({color:0xc8a24a, metalness:.85, roughness:.32});
+const steel = new THREE.MeshStandardMaterial({color:0x9aa3ad, metalness:.7, roughness:.4});
+const white = new THREE.MeshStandardMaterial({color:0xf3f4f6, metalness:.1, roughness:.6});
+
+// ceiling + pipe
+const ceil = new THREE.Mesh(new THREE.BoxGeometry(9,0.12,7), new THREE.MeshStandardMaterial({color:0xdfe3e8, roughness:.9}));
+ceil.position.y = 2.66; scene.add(ceil);
+const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1.2,32), steel); pipe.position.y = 3.2; scene.add(pipe);
+const esc = new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.82,0.05,48), white); esc.position.y = 2.58; scene.add(esc);
+// floor
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6,48), new THREE.MeshStandardMaterial({color:0xd6d9de, roughness:1}));
+floor.rotation.x = -Math.PI/2; floor.position.y = -3.6; scene.add(floor);
+
+const head = new THREE.Group(); scene.add(head);
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.62,32), brass); body.position.y = 2.24; head.add(body);
+const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.46,0.22,6), brass); nut.position.y = 1.86; head.add(nut);
+const orifice = new THREE.Mesh(new THREE.TorusGeometry(0.17,0.04,12,32), brass); orifice.rotation.x = Math.PI/2; orifice.position.y = 1.74; head.add(orifice);
+// frame arms
+function arm(sx){
+  const c = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.36*sx,1.78,0), new THREE.Vector3(0.56*sx,1.2,0),
+    new THREE.Vector3(0.48*sx,0.45,0), new THREE.Vector3(0.14*sx,0.0,0)]);
+  return new THREE.Mesh(new THREE.TubeGeometry(c,40,0.065,12,false), brass);
+}
+head.add(arm(1), arm(-1));
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.2,24), brass); hub.position.y = -0.04; head.add(hub);
+// deflector
+const defShape = new THREE.Shape(); const N=16;
+for(let i=0;i<N;i++){
+  const a0=i/N*Math.PI*2, a1=(i+0.62)/N*Math.PI*2, a2=(i+1)/N*Math.PI*2;
+  const p=(r,a)=>[r*Math.cos(a), r*Math.sin(a)];
+  const pts=[p(0.76,a0),p(0.76,a1),p(0.5,a1),p(0.5,a2)];
+  pts.forEach(([x,y],k)=> (i===0&&k===0)? defShape.moveTo(x,y) : defShape.lineTo(x,y));
+}
+const deflector = new THREE.Mesh(new THREE.ExtrudeGeometry(defShape,{depth:0.035,bevelEnabled:false}), brass);
+deflector.rotation.x = Math.PI/2; deflector.position.y = -0.14; head.add(deflector);
+// cap
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.07,24), new THREE.MeshStandardMaterial({color:0xb7bec7, metalness:.6, roughness:.35}));
+cap.position.y = 1.69; head.add(cap);
+
+// glass bulb
+const bulbProfile = [[0.001,0],[0.035,0.02],[0.05,0.12],[0.1,0.26],[0.125,0.42],[0.125,1.2],[0.1,1.38],[0.05,1.52],[0.035,1.6],[0.001,1.62]].map(([r,y])=>new THREE.Vector2(r,y));
+const bulb = new THREE.Group(); bulb.position.y = 0.06; head.add(bulb);
+const glass = new THREE.Mesh(new THREE.LatheGeometry(bulbProfile,40),
+  new THREE.MeshStandardMaterial({color:0xeaf3ff, roughness:.05, metalness:.1, transparent:true, opacity:.28, depthWrite:false}));
+const liqMat = new THREE.MeshStandardMaterial({color:0xdc2626, transparent:true, opacity:.85, roughness:.2});
+const liquid = new THREE.Mesh(new THREE.LatheGeometry(bulbProfile.map(v=>new THREE.Vector2(v.x*0.78, v.y*0.96+0.03)),40), liqMat);
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.075,20,16), new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.9, roughness:.1}));
+bubble.position.y = 1.3;
+glass.renderOrder=2; bulb.add(liquid, bubble, glass);
+
+// fusible link variant: two struts + soldered link plates
+const linkGrp = new THREE.Group(); head.add(linkGrp);
+const strutMat = new THREE.MeshStandardMaterial({color:0x8b949e, metalness:.7, roughness:.35});
+const strutA = new THREE.Mesh(new THREE.BoxGeometry(0.06,1.66,0.12), strutMat); strutA.position.set(-0.1,0.86,0); strutA.rotation.z = -0.1;
+const strutB = new THREE.Mesh(new THREE.BoxGeometry(0.06,1.1,0.12), strutMat); strutB.position.set(0.12,1.15,0); strutB.rotation.z = 0.12;
+const plateMat = new THREE.MeshStandardMaterial({color:0x6b7280, metalness:.6, roughness:.4});
+const plateA = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.02), plateMat); plateA.position.set(0.3,0.55,0.08);
+const plateB = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.02), plateMat); plateB.position.set(0.3,0.55,0.1);
+const solder = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.26,0.02), new THREE.MeshStandardMaterial({color:0xd1d5db, metalness:.9, roughness:.25})); solder.position.set(0.3,0.55,0.09);
+linkGrp.add(strutA,strutB,plateA,plateB,solder);
+
+// fire
+const fire = new THREE.Group(); fire.position.set(1.4,-3.6,0.6); scene.add(fire);
+const flames=[]; const FIRE_K=1.7;
+for(let i=0;i<7;i++){
+  const m = new THREE.Mesh(new THREE.ConeGeometry(0.22+Math.random()*0.12, 0.9+Math.random()*0.6, 12, 1, true),
+    new THREE.MeshBasicMaterial({color: i%2?0xff9a1f:0xff5a1f, transparent:true, opacity:.75, side:THREE.DoubleSide, depthWrite:false}));
+  m.position.set((Math.random()-0.5)*0.6, 0.45, (Math.random()-0.5)*0.6); m.userData.ph=Math.random()*6; fire.add(m); flames.push(m);
+}
+fire.scale.setScalar(0.001);
+
+// heat haze particles
+const HEAT=160, heatGeo=new THREE.BufferGeometry(), heatPos=new Float32Array(HEAT*3);
+for(let i=0;i<HEAT;i++){ heatPos[i*3]=fire.position.x+(Math.random()-0.5); heatPos[i*3+1]=-3.6+Math.random()*6; heatPos[i*3+2]=fire.position.z+(Math.random()-0.5); }
+heatGeo.setAttribute('position', new THREE.BufferAttribute(heatPos,3));
+const heatMat = new THREE.PointsMaterial({color:0xff8a3d, size:0.04, transparent:true, opacity:0, depthWrite:false});
+const heatPts=new THREE.Points(heatGeo, heatMat); heatPts.frustumCulled=false; scene.add(heatPts);
+
+// water particles
+const W=2600, wGeo=new THREE.BufferGeometry(), wPos=new Float32Array(W*3), wVel=new Float32Array(W*3), wAlive=new Uint8Array(W);
+for(let i=0;i<W;i++){ wPos[i*3+1]=-99; }
+wGeo.setAttribute('position', new THREE.BufferAttribute(wPos,3));
+const water = new THREE.Points(wGeo, new THREE.PointsMaterial({color:0x1d6ff2, size:0.075, transparent:true, opacity:.85, depthWrite:false}));
+water.frustumCulled=false; scene.add(water);
+
+// shards
+const shards=[]; const shardGeo = new THREE.TetrahedronGeometry(0.05);
+function spawnShards(color){
+  for(let i=0;i<46;i++){
+    const glassy = i%3!==0;
+    const m = new THREE.Mesh(shardGeo, new THREE.MeshStandardMaterial({color: glassy?0xe5f0ff:color, transparent:true, opacity:glassy?.7:.9, roughness:.1}));
+    m.position.set((Math.random()-0.5)*0.2, 0.1+Math.random()*1.55, (Math.random()-0.5)*0.2);
+    m.userData.v = new THREE.Vector3((Math.random()-0.5)*3, Math.random()*1.2, (Math.random()-0.5)*3);
+    m.userData.r = new THREE.Vector3(Math.random()*8,Math.random()*8,Math.random()*8);
+    scene.add(m); shards.push(m);
+  }
+}
+const linkParts=[strutA,strutB,plateA,plateB,solder];
+
+// labels
+const LABELS = [
+  {t:'배관(압력수)', p:[0.3,3.0,0]},
+  {t:'오리피스(물 나오는 구멍)', p:[0.42,1.8,0]},
+  {t:'캡(물길 마개)', p:[-0.15,1.66,0], dyn:'cap', left:true},
+  {t:'유리벌브(감열체)', p:[0.13,0.9,0], dyn:'el'},
+  {t:'프레임', p:[-0.56,1.2,0], left:true},
+  {t:'디플렉터(반사판)', p:[0.76,-0.14,0]},
+];
+LABELS.forEach(l=>{ const d=document.createElement('div'); d.className='lbl'; d.textContent=l.t; labelsEl.appendChild(d); l.el=d; });
+
+// state
+const ui = {
+  type:'bulb', rate:68, resp:'std', grow:'mid', labels:true
+};
+const S = { running:false, t:0, tAir:20, tEl:20, broken:false, tBreak:0, water:false, capV:0, capOn:true };
+const selRate = document.getElementById('selRate');
+function fillRates(){
+  const list = ui.type==='bulb'?BULB:LINK;
+  selRate.innerHTML = list.map(r=>`<option value="${r.t}">${r.t} ℃${r.n?` (${r.n})`:''}</option>`).join('');
+  if(!list.some(r=>r.t===ui.rate)) ui.rate = list[ui.type==='bulb'?1:0].t;
+  selRate.value = ui.rate;
+}
+function applyLook(){
+  const b = BULB.find(x=>x.t===ui.rate);
+  if(b) liqMat.color.set(b.c);
+  bulb.visible = ui.type==='bulb' && !S.broken;
+  linkGrp.visible = ui.type==='link';
+  document.getElementById('tRate').textContent = ui.rate+' ℃';
+  document.getElementById('stepBreak').textContent = ui.type==='bulb'
+    ? '감열체 온도가 표시온도에 이르면 벌브 속 액체가 팽창해 유리가 파열'
+    : '감열체 온도가 표시온도에 이르면 링크의 땜납(가용합금)이 녹아 분리';
+  LABELS[3].t = ui.type==='bulb'?'유리벌브(감열체)':'퓨지블링크(감열체)'; LABELS[3].el.textContent = LABELS[3].t;
+}
+function reset(){
+  Object.assign(S,{running:false,t:0,tAir:20,tEl:20,broken:false,tBreak:0,water:false,capV:0,capOn:true});
+  shards.forEach(s=>scene.remove(s)); shards.length=0;
+  cap.position.set(0,1.69,0); cap.rotation.set(0,0,0); cap.visible=true;
+  linkGrp.position.set(0,0,0); linkGrp.rotation.set(0,0,0);
+  linkParts.forEach(p=>{p.userData.v=null;});
+  strutA.position.set(-0.1,0.86,0); strutA.rotation.set(0,0,-0.1);
+  strutB.position.set(0.12,1.15,0); strutB.rotation.set(0,0,0.12);
+  plateA.position.set(0.3,0.55,0.08); plateA.rotation.set(0,0,0);
+  plateB.position.set(0.3,0.55,0.1); plateB.rotation.set(0,0,0);
+  solder.position.set(0.3,0.55,0.09); solder.visible=true; solder.material.color.set(0xd1d5db);
+  for(let i=0;i<W;i++){ wAlive[i]=0; wPos[i*3+1]=-99; }
+  wGeo.attributes.position.needsUpdate = true;
+  bubble.scale.setScalar(1); fire.scale.setScalar(0.001);
+  document.getElementById('btnFire').disabled=false;
+  applyLook(); setStep(0);
+}
+function setStep(k){
+  [...document.querySelectorAll('#steps li')].forEach((li,i)=>{ li.className = i<k?'done':(i===k?'now':''); });
+}
+document.querySelectorAll('#segType button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#segType button').forEach(x=>x.classList.toggle('on',x===b));
+  ui.type=b.dataset.v; fillRates(); reset();
+});
+document.querySelectorAll('#segResp button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#segResp button').forEach(x=>x.classList.toggle('on',x===b)); ui.resp=b.dataset.v;
+});
+selRate.onchange=()=>{ ui.rate=+selRate.value; reset(); };
+document.getElementById('selGrow').onchange=e=>ui.grow=e.target.value;
+document.getElementById('chkLabel').onchange=e=>{ ui.labels=e.target.checked; labelsEl.style.display=ui.labels?'':'none'; };
+document.getElementById('btnFire').onclick=()=>{ if(S.broken) return; S.running=true; document.getElementById('btnFire').disabled=true; setStep(1); };
+document.getElementById('btnReset').onclick=reset;
+fillRates(); reset();
+
+function resize(){
+  const w=stage.clientWidth, h=stage.clientHeight;
+  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const v3 = new THREE.Vector3();
+function emitWater(n){
+  for(let k=0;k<n;k++){
+    const i = (emitWater.idx = ((emitWater.idx||0)+1)%W);
+    wAlive[i]=1;
+    const a=Math.random()*Math.PI*2, r=Math.random()*0.08;
+    wPos[i*3]=Math.cos(a)*r; wPos[i*3+1]=1.66; wPos[i*3+2]=Math.sin(a)*r;
+    wVel[i*3]=0; wVel[i*3+1]=-7-Math.random(); wVel[i*3+2]=0;
+  }
+}
+const clock = new THREE.Clock();
+function tick(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const ts = dt*6; // model seconds per real second
+  if(S.running){
+    S.t += ts;
+    const tau = {slow:90, mid:45, fast:22}[ui.grow];
+    const peak = 20 + 320*(1-Math.exp(-S.t/tau));
+    let target = peak;
+    if(S.water){ const k=Math.min(1,(S.t-S.tBreak)/25); target = peak*(1-k) + 45*k; }
+    S.tAir += (target - S.tAir)*Math.min(1, ts/3);
+    const tauEl = ui.resp==='fast'? 4 : 14;
+    S.tEl += (S.tAir - S.tEl)*Math.min(1, ts/tauEl);
+    if(!S.broken && S.tEl >= ui.rate){
+      S.broken=true; S.tBreak=S.t; setStep(2);
+      if(ui.type==='bulb'){ bulb.visible=false; spawnShards(liqMat.color.getHex()); }
+      else { solder.visible=false; linkParts.forEach(p=>{ p.userData.v=new THREE.Vector3((Math.random()-0.2)*2.4, Math.random()*1.2, (Math.random()-0.5)*2); p.userData.r=new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5);}); }
+    }
+    if(S.broken && !S.water && S.t-S.tBreak>1.2){ S.water=true; setStep(3); }
+    if(S.water && S.t-S.tBreak>24){ setStep(4); document.querySelector('#steps li:last-child').className='done'; }
+    // fire size
+    const grow = Math.min(1, S.t/(tau*0.6));
+    let fs = 0.25+grow*0.95;
+    if(S.water) fs *= Math.max(0.25, 1-(S.t-S.tBreak)/30);
+    fire.scale.setScalar(fs*FIRE_K);
+  }
+  // visuals
+  const tNow = performance.now()/1000;
+  flames.forEach(m=>{ m.scale.y = 0.8+0.35*Math.sin(tNow*9+m.userData.ph); m.rotation.y += dt*2; });
+  fireLight.intensity = fire.scale.x>0.01 ? 14*fire.scale.x*(0.85+0.15*Math.sin(tNow*17)) : 0;
+  heatMat.opacity = Math.min(0.6, Math.max(0,(S.tAir-25)/150));
+  for(let i=0;i<HEAT;i++){ heatPos[i*3+1]+=dt*(1.5+ (i%5)*0.3); if(heatPos[i*3+1]>2.5){ heatPos[i*3+1]=-3.3; heatPos[i*3]=fire.position.x+(Math.random()-0.5)*0.8; heatPos[i*3+2]=fire.position.z+(Math.random()-0.5)*0.8; } heatPos[i*3]+= (0-heatPos[i*3])*dt*0.12*(heatPos[i*3+1]>0?1:0); }
+  heatGeo.attributes.position.needsUpdate=true;
+  // bubble shrink / solder soften
+  const prog = Math.max(0, Math.min(1, (S.tEl-20)/(ui.rate-20)));
+  bubble.scale.setScalar(Math.max(0.02, Math.cbrt(1-prog)));
+  if(ui.type==='link' && !S.broken) solder.material.color.lerpColors(new THREE.Color(0xd1d5db), new THREE.Color(0xf59e0b), prog*prog);
+  // shards
+  for(const s of shards){ s.userData.v.y -= 9.8*dt; s.position.addScaledVector(s.userData.v, dt); s.rotation.x+=s.userData.r.x*dt; s.rotation.y+=s.userData.r.y*dt; if(s.position.y< -3.55){ s.position.y=-3.55; s.userData.v.set(0,0,0); s.userData.r.set(0,0,0);} }
+  if(ui.type==='link' && S.broken){ for(const p of linkParts){ const v=p.userData.v; if(!v) continue; v.y-=9.8*dt; p.position.addScaledVector(v,dt); p.rotation.x+=p.userData.r.x*dt; p.rotation.z+=p.userData.r.z*dt; if(p.position.y<-3.55){p.position.y=-3.55; v.set(0,0,0); p.userData.r.set(0,0,0);} } }
+  // cap falls
+  if(S.broken){ S.capV -= 9.8*dt; cap.position.y += S.capV*dt; cap.position.x += dt*0.4; cap.rotation.z += dt*4; if(cap.position.y<-3.55){ cap.position.y=-3.55; S.capV=0; } }
+  // water
+  if(S.water){
+    emitWater(Math.floor(dt*1600));
+    for(let i=0;i<W;i++){
+      if(!wAlive[i]) continue;
+      const j=i*3; let x=wPos[j], y=wPos[j+1], z=wPos[j+2];
+      const prevY=y;
+      wVel[j+1] -= 9.8*dt;
+      x+=wVel[j]*dt; y+=wVel[j+1]*dt; z+=wVel[j+2]*dt;
+      if(prevY>-0.12 && y<=-0.12 && Math.hypot(x,z)<0.78){
+        const a=Math.random()*Math.PI*2, sp=1.8+Math.random()*2.6;
+        const slot = ((a/(Math.PI*2))*16)%1 > 0.62 && Math.random()<0.5;
+        wVel[j]=Math.cos(a)*sp; wVel[j+2]=Math.sin(a)*sp; wVel[j+1]= slot? -2.5 : (Math.random()*0.8-0.2);
+        y=-0.12;
+      }
+      if(y<-3.58){ wAlive[i]=0; y=-99; }
+      wPos[j]=x; wPos[j+1]=y; wPos[j+2]=z;
+    }
+    wGeo.attributes.position.needsUpdate=true;
+  }
+  // HUD
+  document.getElementById('tAir').textContent = S.tAir.toFixed(1)+' ℃';
+  document.getElementById('tEl').textContent = S.tEl.toFixed(1)+' ℃';
+  document.getElementById('tSim').textContent = Math.round(S.t)+' 초';
+  document.getElementById('barAir').style.width = Math.min(100,(S.tAir-20)/(Math.max(ui.rate*1.6,120)-20)*100)+'%';
+  document.getElementById('barEl').style.width = (prog*100)+'%';
+  // labels
+  if(ui.labels){
+    const w=stage.clientWidth, h=stage.clientHeight;
+    for(const l of LABELS){
+      let p = l.p;
+      let show = true;
+      if(l.dyn==='cap'){ show = !S.broken || cap.position.y>-3.5; p=[cap.position.x-0.15, cap.position.y, 0]; }
+      if(l.dyn==='el'){ show = !S.broken; }
+      v3.set(p[0],p[1],p[2]).project(camera);
+      l.el.style.display = show && v3.z<1 ? '' : 'none';
+      l.el.style.left = ((v3.x+1)/2*w)+'px'; l.el.style.top = ((1-v3.y)/2*h)+'px';
+      if(l.left) l.el.classList.add('left');
+    }
+  }
+  controls.update();
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+tick();
+// expose for checks
+window.__sprinkler = S;
+</script>
+
+<script>
+/* ---------------- 2. rating picker ---------------- */
+(function(){
+  const BUL=[{t:57,c:'#f97316',n:'주황'},{t:68,c:'#dc2626',n:'빨강'},{t:79,c:'#facc15',n:'노랑'},{t:93,c:'#16a34a',n:'초록'},{t:141,c:'#2563eb',n:'파랑'},{t:182,c:'#a855f7',n:'자주'},{t:227,c:'#111827',n:'검정'}];
+  const amb=document.getElementById('ambient'), out=document.getElementById('ambVal'), need=document.getElementById('needRate'), chips=document.getElementById('chips');
+  const rows=[...document.querySelectorAll('#rateTbl tbody tr')];
+  const ranges=[[-99,39,-1,79,'79 ℃ 미만'],[39,64,79,121,'79 ℃ 이상 121 ℃ 미만'],[64,106,121,162,'121 ℃ 이상 162 ℃ 미만'],[106,999,162,999,'162 ℃ 이상']];
+  function upd(){
+    const a=+amb.value; out.textContent=a;
+    const k=ranges.findIndex(r=>a>=r[0]&&a<r[1]); const r=ranges[k];
+    need.textContent=r[4];
+    rows.forEach((tr,i)=>tr.classList.toggle('hit',i===k));
+    const ok=BUL.filter(b=>b.t>=r[2]&&b.t<r[3]);
+    chips.innerHTML = ok.length? '<span class="note">해당하는 유리벌브 예: </span>'+ok.map(b=>`<span class="chip"><i style="background:${b.c}"></i>${b.t}℃ ${b.n}${b.t===227?' 이상':''}</span>`).join('') : '';
+  }
+  amb.oninput=upd; upd();
+})();
+
+/* ---------------- 3. system types ---------------- */
+(function(){
+  const C={water:'#2563eb', air:'#94a3b8', atm:'#e5e7eb', neg:'#818cf8'};
+  const SYS={
+    wet:{name:'습식', valve:'알람밸브', p1:'가압수', p2:'water', heads:'폐쇄형', det:false,
+      info:['가압수','가압수','폐쇄형 헤드','감지기 필요 없음'],
+      use:'일반 건물에서 가장 흔함. 구조가 단순하고 반응이 빠르지만, 배관이 얼 수 있는 곳에는 부적합',
+      steps:[[0,'평상시: 밸브 앞뒤 배관 모두 가압수로 차 있음'],[1.2,'화재 열로 헤드 하나가 열림',{fire:1,open:[1]}],[2.4,'열린 헤드에서 바로 방수, 2차측 압력이 떨어짐',{spray:[1]}],[3.8,'알람밸브가 열리며 수신기에 경보, 압력 저하로 펌프 기동',{valve:1,alarm:1,pump:1}]]},
+    dry:{name:'건식', valve:'건식밸브', p1:'가압수', p2:'air', heads:'폐쇄형', det:false,
+      info:['가압수','압축공기','폐쇄형 헤드','감지기 필요 없음'],
+      use:'난방이 안 되어 배관이 얼 수 있는 주차장·창고 등. 공기가 빠지는 동안 방수가 늦어짐',
+      steps:[[0,'평상시: 2차측 배관은 압축공기로 채워져 밸브를 닫아 둠'],[1.2,'화재 열로 헤드가 열리고 압축공기가 먼저 빠져나감',{fire:1,open:[1],airOut:1}],[2.8,'2차측 공기압이 떨어지면 건식밸브가 열림',{valve:1,alarm:1}],[3.6,'물이 2차측 배관을 채우며 헤드까지 이동',{fill:1}],[5.2,'헤드에서 방수 시작(습식보다 늦음)',{spray:[1],pump:1}]]},
+    pre:{name:'준비작동식', valve:'준비작동밸브', p1:'가압수', p2:'atm', heads:'폐쇄형', det:true,
+      info:['가압수','대기압·저압 공기','폐쇄형 헤드','감지기 필요'],
+      use:'물 피해를 줄여야 하는 곳, 얼 수 있는 곳. 감지기와 헤드가 모두 작동해야 방수',
+      steps:[[0,'평상시: 2차측은 비어 있음(대기압 또는 저압 공기)'],[1.2,'화재 초기, 감지기가 먼저 연기·열을 감지',{fire:1,det:1}],[2.2,'수신기 신호로 준비작동밸브가 열려 2차측에 물이 참',{valve:1,fill:1,alarm:1,pump:1}],[4.0,'헤드가 열에 열리면 그때 방수',{open:[1],spray:[1]}]]},
+    neg:{name:'부압식', valve:'준비작동밸브', p1:'가압수', p2:'neg', heads:'폐쇄형', det:true,
+      info:['가압수','부압수(진공펌프)','폐쇄형 헤드','감지기 필요'],
+      use:'헤드나 배관이 파손돼도 부압 때문에 물이 새지 않도록 한 방식',
+      steps:[[0,'평상시: 2차측은 물로 차 있지만 진공펌프로 대기압보다 낮은 압력(부압) 유지'],[1.2,'감지기가 화재를 감지',{fire:1,det:1}],[2.2,'준비작동밸브가 열리고 2차측이 정압(가압수)으로 바뀜',{valve:1,fill:1,alarm:1,pump:1}],[3.8,'헤드가 열리면 방수',{open:[1],spray:[1]}]]},
+    del:{name:'일제살수식', valve:'일제개방밸브', p1:'가압수', p2:'atm', heads:'개방형', det:true,
+      info:['가압수','대기압(비어 있음)','개방형 헤드','감지기 필요'],
+      use:'무대부처럼 불이 순식간에 번지는 곳. 구역 전체에 한꺼번에 방수',
+      steps:[[0,'평상시: 헤드가 처음부터 열려 있어 2차측은 비어 있음'],[1.2,'감지기가 화재를 감지',{fire:1,det:1}],[2.2,'일제개방밸브가 열림',{valve:1,alarm:1,pump:1}],[2.8,'물이 2차측으로 흘러 모든 헤드에서 동시에 방수',{fill:1,spray:[0,1,2,3]}]]}
+  };
+  const keys=Object.keys(SYS); let cur='wet', t=0, playing=false, last=0;
+  const svg=document.getElementById('sysSvg'), tabs=document.getElementById('sysTabs'), info=document.getElementById('sysInfo'), log=document.getElementById('sysLog');
+  tabs.innerHTML=keys.map(k=>`<button data-k="${k}">${SYS[k].name}</button>`).join('');
+  tabs.onclick=e=>{const k=e.target.dataset.k; if(!k)return; cur=k; t=0; playing=false; sel();};
+  function sel(){
+    [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k===cur));
+    const s=SYS[cur];
+    info.innerHTML=`<div><b>1차측(밸브 앞)</b>${s.info[0]}</div><div><b>2차측(밸브 뒤)</b>${s.info[1]}</div><div><b>헤드</b>${s.info[2]}</div><div><b>감지기</b>${s.info[3]}</div>`;
+    draw();
+  }
+  function state(){
+    const s=SYS[cur]; const st={fill:0,open:[],spray:[],valve:0,det:0,fire:0,alarm:0,pump:0,airOut:0,text:s.steps[0][1]};
+    let fillStart=null;
+    for(const [tt,txt,ch] of s.steps){ if(t>=tt){ st.text=txt; if(ch){ for(const k in ch){ st[k]=ch[k]; if(k==='fill'&&fillStart===null) fillStart=tt; } } } }
+    st.fillP = fillStart===null?0:Math.min(1,(t-fillStart)/1.4);
+    return st;
+  }
+  function draw(){
+    const s=SYS[cur], st=state();
+    const x0=170, xv=330, x1=860, y=70;
+    const hx=[430,540,650,760];
+    let p2col = C[s.p2];
+    let o='';
+    o+=`<line x1="0" y1="30" x2="900" y2="30" stroke="#cbd5e1" stroke-width="3"/><text x="890" y="22" text-anchor="end" font-size="12" fill="#64748b">천장</text>`;
+    // pump & tank
+    o+=`<rect x="20" y="150" width="90" height="70" rx="8" fill="${st.pump?'#fee2e2':'#f1f5f9'}" stroke="#64748b"/><text x="65" y="182" text-anchor="middle" font-size="13" font-weight="700">가압송수</text><text x="65" y="200" text-anchor="middle" font-size="12" fill="#475569">${st.pump?'펌프 기동':'대기'}</text>`;
+    o+=`<path d="M110 185 H140 V${y} H${xv-22}" fill="none" stroke="${C.water}" stroke-width="12" stroke-linejoin="round"/>`;
+    // 2nd side pipe base
+    let p2 = p2col;
+    if(s.p2==='air' && st.airOut) p2='#cbd5e1';
+    o+=`<path d="M${xv+22} ${y} H${x1}" stroke="${p2}" stroke-width="12" fill="none" ${s.p2==='neg'?'stroke-dasharray="10 4"':''}/>`;
+    if(s.p2==='atm') o+=`<path d="M${xv+22} ${y} H${x1}" stroke="#cbd5e1" stroke-width="12" fill="none" stroke-opacity=".6"/>`;
+    if(st.fillP>0){ const xe=xv+22+(x1-xv-22)*st.fillP; o+=`<path d="M${xv+22} ${y} H${xe}" stroke="${C.water}" stroke-width="12" fill="none"/>`; }
+    // drops to heads
+    hx.forEach((x,i)=>{
+      const waterReached = st.fillP>0 && (xv+22+(x1-xv-22)*st.fillP)>=x;
+      const base = (s.p2==='water'||s.p2==='neg')? (s.p2==='neg'&&!waterReached?C.neg:C.water) : (waterReached?C.water:(s.p2==='air'&&!st.airOut?C.air:'#e5e7eb'));
+      o+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+34}" stroke="${base}" stroke-width="8"/>`;
+      const open = s.heads==='개방형' || st.open.includes(i);
+      o+=`<path d="M${x-12} ${y+34} h24 l-5 14 h-14 z" fill="#c8a24a" stroke="#8a6d1f"/>`;
+      if(!open) o+=`<rect x="${x-4}" y="${y+47}" width="8" height="14" rx="3" fill="#dc2626"/>`;
+      o+=`<line x1="${x-16}" y1="${y+64}" x2="${x+16}" y2="${y+64}" stroke="#8a6d1f" stroke-width="3"/>`;
+      if(st.spray.includes(i)){
+        for(let k=-3;k<=3;k++){ const a=k*0.32; o+=`<line class="spray" x1="${x}" y1="${y+66}" x2="${x+Math.sin(a)*60}" y2="${y+66+Math.cos(a)*90}" stroke="${C.water}" stroke-width="2.5" stroke-dasharray="4 7" stroke-dashoffset="${-(t*40)%11}"/>`; }
+      }
+      if(s.p2==='air' && st.airOut && i===1 && !st.spray.includes(i)){ o+=`<text x="${x+16}" y="${y+60}" font-size="12" fill="#64748b">공기 배출</text>`; }
+    });
+    // valve
+    o+=`<g transform="translate(${xv},${y})"><rect x="-22" y="-26" width="44" height="52" rx="6" fill="${st.valve?'#dcfce7':'#fff'}" stroke="#334155" stroke-width="2"/><line x1="-14" y1="0" x2="14" y2="0" stroke="#334155" stroke-width="4" transform="rotate(${st.valve?90:0})"/></g>`;
+    o+=`<text x="${xv}" y="${y+46}" text-anchor="middle" font-size="13" font-weight="700">${s.valve}</text><text x="${xv}" y="${y+62}" text-anchor="middle" font-size="12" fill="#475569">${st.valve?'열림':'닫힘'}</text>`;
+    o+=`<text x="${(x0+xv)/2+10}" y="${y-18}" text-anchor="middle" font-size="12" fill="#475569">1차측</text><text x="${(xv+x1)/2+30}" y="${y-18}" text-anchor="middle" font-size="12" fill="#475569">2차측</text>`;
+    // detector
+    if(s.det){ o+=`<circle cx="470" cy="42" r="10" fill="${st.det?'#dc2626':'#fff'}" stroke="#334155" stroke-width="2"/><text x="486" y="47" font-size="12" fill="#334155">감지기${st.det?' 작동':''}</text>`;
+      if(st.det) o+=`<path d="M470 52 Q 420 110 ${xv+24} ${y+18}" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 4"/>`; }
+    // fire
+    if(st.fire){ const fx=540, fy=240; o+=`<g transform="translate(${fx},${fy})"><path d="M-22 0 Q-26 -30 -6 -50 Q-8 -30 4 -26 Q2 -46 16 -60 Q30 -30 22 0 Z" fill="#f97316" opacity=".9"/><path d="M-10 0 Q-12 -18 0 -30 Q10 -18 10 0 Z" fill="#fde047"/></g>`; }
+    // alarm
+    o+=`<rect x="20" y="40" width="90" height="46" rx="8" fill="${st.alarm?'#fee2e2':'#f8fafc'}" stroke="#64748b"/><text x="65" y="60" text-anchor="middle" font-size="12" font-weight="700">수신기</text><text x="65" y="77" text-anchor="middle" font-size="12" fill="${st.alarm?'#dc2626':'#64748b'}">${st.alarm?'화재 경보':'정상'}</text>`;
+    svg.innerHTML=o;
+    log.innerHTML=`<b>${s.name}</b> · ${st.text}<br><span class="note">${s.use}</span>`;
+  }
+  document.getElementById('sysPlay').onclick=()=>{ t=0; playing=true; last=performance.now(); };
+  document.getElementById('sysReset').onclick=()=>{ t=0; playing=false; draw(); };
+  function loop(now){ if(playing){ t+=(now-last)/1000; last=now; const s=SYS[cur]; if(t>s.steps[s.steps.length-1][0]+4) playing=false; draw(); } requestAnimationFrame(loop); }
+  sel(); requestAnimationFrame(loop);
+})();
+
+/* ---------------- 4. detectors ---------------- */
+(function(){
+  const lerp=(a,b,p)=>a+(b-a)*p, clamp=(x)=>Math.max(0,Math.min(1,x));
+  const heat=(x,y,p,n=3)=>{ let o=''; for(let i=0;i<n;i++){ const ox=x+(i-(n-1)/2)*22; const ph=(performance.now()/600+i*0.4)%1; o+=`<path d="M${ox} ${y-ph*30} q6 -6 0 -12 q-6 -6 0 -12" fill="none" stroke="#f97316" stroke-width="2" opacity="${p*(1-ph)}"/>`; } return o; };
+  const flame=(x,y,s)=> s<=0?'' : `<g transform="translate(${x},${y}) scale(${s})"><path d="M-14 0 Q-18 -22 -4 -36 Q-5 -20 4 -18 Q3 -32 12 -42 Q22 -20 14 0 Z" fill="#f97316"/><path d="M-7 0 Q-8 -12 0 -20 Q7 -12 7 0 Z" fill="#fde047"/></g>`;
+  const contact=(x,y,closed)=>`<line x1="${x}" y1="${y}" x2="${x+16}" y2="${y}" stroke="#334155" stroke-width="3"/><line x1="${x+28}" y1="${y}" x2="${x+44}" y2="${y}" stroke="#334155" stroke-width="3"/><line x1="${x+16}" y1="${y}" x2="${x+28}" y2="${y-(closed?0:9)}" stroke="${closed?'#dc2626':'#334155'}" stroke-width="3"/><circle cx="${x+16}" cy="${y}" r="3" fill="#334155"/>`;
+  const meter=(x,y,v,th)=>{ const a=lerp(-60,60,clamp(v)); const ta=lerp(-60,60,th); const r=34; const pt=(ang,rr)=>[x+Math.sin(ang*Math.PI/180)*rr, y-Math.cos(ang*Math.PI/180)*rr];
+    const [nx,ny]=pt(a,r-4), [tx,ty]=pt(ta,r+2), [tx2,ty2]=pt(ta,r-8);
+    return `<path d="M${pt(-60,r)[0]} ${pt(-60,r)[1]} A${r} ${r} 0 0 1 ${pt(60,r)[0]} ${pt(60,r)[1]}" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="${tx}" y1="${ty}" x2="${tx2}" y2="${ty2}" stroke="#dc2626" stroke-width="3"/><line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="#111827" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="4" fill="#111827"/><text x="${x}" y="${y+16}" text-anchor="middle" font-size="11" fill="#475569">미터릴레이</text>`; };
+  const ceiling=()=>`<rect x="0" y="0" width="320" height="16" fill="#e2e8f0"/>`;
+  const R = {
+    tube(p){ const T=clamp(p*1.3); const alarm=T>0.6;
+      let o=ceiling();
+      o+=`<path d="M40 22 H280 V40 H40 Z" fill="none" stroke="${T>0?'#b45309':'#b87333'}" stroke-width="3"/>`;
+      o+=`<rect x="150" y="19" width="80" height="24" fill="none" stroke="#f97316" stroke-width="${T*6}" opacity="${T*0.6}"/>`;
+      o+=`<line x1="40" y1="31" x2="20" y2="31" stroke="#b87333" stroke-width="3"/><line x1="20" y1="31" x2="20" y2="70" stroke="#b87333" stroke-width="3"/>`;
+      // detector box
+      o+=`<rect x="6" y="70" width="104" height="80" rx="8" fill="#fff" stroke="#334155"/><text x="58" y="164" font-size="11" text-anchor="middle" fill="#475569">검출부(벽)</text>`;
+      const bul=lerp(0,14,T); o+=`<rect x="20" y="118" width="76" height="20" fill="#e0f2fe" stroke="#64748b"/><path d="M20 118 Q58 ${118-bul} 96 118" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/><text x="58" y="133" text-anchor="middle" font-size="10" fill="#0369a1">다이어프램</text>`;
+      o+=contact(36,90,alarm);
+      for(let i=0;i<6;i++){ const ph=(performance.now()/700+i/6)%1; if(T>0) o+=`<circle cx="${lerp(190,40,ph)}" cy="${ph<0.65?40:31}" r="2.5" fill="#0ea5e9" opacity="${T}"/>`; }
+      o+=heat(190,120,T)+flame(190,170,T*1.2);
+      o+=`<text x="300" y="60" text-anchor="end" font-size="11" fill="#475569">공기관(동관)</text>`;
+      return [o, alarm?'alarm':(T>0?'idle':'idle'), alarm?'경보':(T>0?'가열 중':'대기')]; },
+    tc(p){ const T=clamp(p*1.3); const v=T*0.9; const alarm=v>0.55; let o=ceiling();
+      const xs=[60,140,220];
+      o+=`<path d="M20 40 H290" stroke="#334155" stroke-width="1.5" fill="none"/>`;
+      xs.forEach((x,i)=>{ const hot=i===1; o+=`<path d="M${x-12} 40 L${x} 26 L${x+12} 40" fill="none" stroke-width="3" stroke="${'#b87333'}"/><path d="M${x} 26 L${x+12} 40" stroke="#6b7280" stroke-width="3"/><circle cx="${x}" cy="26" r="4" fill="${hot?`rgba(239,68,68,${0.3+T*0.7})`:'#9ca3af'}"/>`; });
+      o+=`<text x="140" y="60" text-anchor="middle" font-size="10" fill="#475569">열전대(서로 다른 두 금속의 접점)</text>`;
+      o+=`<line x1="290" y1="40" x2="290" y2="100" stroke="#334155" stroke-width="1.5"/><rect x="220" y="100" width="92" height="72" rx="8" fill="#fff" stroke="#334155"/>`;
+      o+=meter(266,140,v,0.55);
+      o+=`<text x="210" y="96" text-anchor="end" font-size="11" fill="${alarm?'#dc2626':'#475569'}">열기전력 ${ (v*30).toFixed(0)} mV(예시)</text>`;
+      o+=heat(140,140,T)+flame(140,175,T*1.1);
+      return [o, alarm?'alarm':'idle', alarm?'경보':(T>0?'가열 중':'대기')]; },
+    semi(p){ const T=clamp(p*1.3); const v=T*0.95; const alarm=v>0.5; let o=ceiling();
+      o+=`<rect x="100" y="16" width="90" height="10" fill="#94a3b8"/><text x="145" y="12" text-anchor="middle" font-size="9" fill="#334155">수열판</text>`;
+      o+=`<rect x="130" y="26" width="30" height="16" rx="2" fill="${`rgba(${Math.round(lerp(71,239,T))},${Math.round(lerp(85,68,T))},${Math.round(lerp(105,68,T))},1)`}"/><text x="145" y="58" text-anchor="middle" font-size="10" fill="#475569">열반도체 소자</text>`;
+      o+=`<path d="M160 34 H290 V100" fill="none" stroke="#334155" stroke-width="1.5"/><rect x="220" y="100" width="92" height="72" rx="8" fill="#fff" stroke="#334155"/>`;
+      o+=meter(266,140,v,0.5);
+      for(let i=0;i<4;i++){ const ph=(performance.now()/500+i/4)%1; if(T>0.1) o+=`<circle cx="${lerp(165,290,Math.min(1,ph*1.6))}" cy="${ph*1.6<1?34:lerp(34,100,(ph*1.6-1)/0.6)}" r="2.5" fill="#f59e0b"/>`; }
+      o+=heat(145,135,T)+flame(145,175,T*1.1);
+      return [o, alarm?'alarm':'idle', alarm?'경보':(T>0?'가열 중':'대기')]; },
+    spot(p,mode){ const T=clamp(p*1.2); const slow=mode==='slow';
+      const press= slow? Math.min(0.15,T*0.2) : T; const alarm=!slow && press>0.6; let o=ceiling();
+      o+=`<path d="M70 16 H250 V40 Q250 110 160 110 Q70 110 70 40 Z" fill="#fff" stroke="#334155"/>`;
+      o+=`<rect x="110" y="62" width="100" height="34" fill="#e0f2fe" stroke="#64748b"/><text x="160" y="84" text-anchor="middle" font-size="10" fill="#0369a1">공기실</text>`;
+      const b=lerp(0,16,press); o+=`<path d="M110 62 Q160 ${62-b} 210 62" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>`;
+      o+=contact(138,40,alarm);
+      o+=`<circle cx="214" cy="90" r="3" fill="#0f172a"/><text x="222" y="94" font-size="10" fill="#475569">리크 구멍</text>`;
+      if(slow && T>0){ for(let i=0;i<3;i++){ const ph=(performance.now()/800+i/3)%1; o+=`<circle cx="${214+ph*40}" cy="${90+ph*10}" r="2" fill="#0ea5e9" opacity="${1-ph}"/>`; } }
+      o+=heat(160,150,T,slow?1:3);
+      if(!slow) o+=flame(160,178,T*0.9);
+      const st= slow? (T>0?'safe':'idle') : (alarm?'alarm':'idle');
+      const tx= slow? (T>0?'작동 안 함(정상)':'대기') : (alarm?'경보':(T>0?'가열 중':'대기'));
+      o+=`<text x="10" y="172" font-size="11" fill="#475569">온도 상승률: ${slow?'느림':'빠름'}</text>`;
+      return [o,st,tx]; },
+    fixed(p){ const temp=lerp(20,90,clamp(p)); const set=70; const k=clamp((temp-20)/(set-20)); const alarm=temp>=set; let o=ceiling();
+      o+=`<path d="M70 16 H250 V40 Q250 110 160 110 Q70 110 70 40 Z" fill="#fff" stroke="#334155"/>`;
+      const bend=lerp(0,18,k);
+      o+=`<path d="M100 70 Q160 ${70-bend} 200 ${70-bend*1.6}" fill="none" stroke="#b87333" stroke-width="5"/><path d="M100 75 Q160 ${75-bend} 200 ${75-bend*1.6}" fill="none" stroke="#9ca3af" stroke-width="5"/>`;
+      o+=`<circle cx="203" cy="42" r="4" fill="${alarm?'#dc2626':'#334155'}"/><text x="214" y="40" font-size="10" fill="#475569">접점</text><text x="100" y="94" font-size="10" fill="#475569">바이메탈</text>`;
+      o+=`<rect x="270" y="50" width="14" height="100" rx="7" fill="#f1f5f9" stroke="#94a3b8"/><rect x="272" y="${150-k*0.95*100*(set-20)/(set-20)}" width="10" height="${k*95}" rx="5" fill="#ef4444"/><line x1="264" y1="55" x2="290" y2="55" stroke="#dc2626" stroke-dasharray="3 2"/><text x="292" y="58" font-size="10" fill="#dc2626">${set}℃</text><text x="277" y="168" font-size="11" text-anchor="middle">${temp.toFixed(0)}℃</text>`;
+      o+=heat(160,150,clamp(p))+flame(160,178,clamp(p)*0.9);
+      return [o, alarm?'alarm':'idle', alarm?'경보':(p>0?'가열 중':'대기')]; },
+    ion(p){ const S=clamp(p*1.2); const cur=1-S*0.75; const alarm=cur<0.5; let o='';
+      o+=`<rect x="40" y="20" width="180" height="120" rx="10" fill="#fff" stroke="#334155"/><rect x="50" y="30" width="8" height="100" fill="#64748b"/><rect x="202" y="30" width="8" height="100" fill="#64748b"/><text x="54" y="152" font-size="10" text-anchor="middle">+</text><text x="206" y="152" font-size="10" text-anchor="middle">−</text>`;
+      o+=`<circle cx="130" cy="130" r="6" fill="#facc15" stroke="#a16207"/><text x="130" y="160" text-anchor="middle" font-size="10" fill="#475569">방사선원(미량)</text>`;
+      const now=performance.now()/1000;
+      for(let i=0;i<18;i++){ const sp=0.25+((i*37)%10)/40; let ph=(now*sp+i*0.13)%1; const yy=40+((i*53)%90); const stuck = i/18 < S*0.8;
+        const x = stuck? (70+((i*71)%120)) : (i%2? lerp(60,200,ph) : lerp(200,60,ph));
+        o+=`<circle cx="${x}" cy="${yy}" r="4" fill="${stuck?'#9ca3af':(i%2?'#ef4444':'#3b82f6')}"/>`;
+        if(stuck) o+=`<circle cx="${x+4}" cy="${yy-3}" r="6" fill="#6b7280" opacity=".5"/>`; }
+      for(let i=0;i<Math.round(S*20);i++){ o+=`<circle cx="${70+((i*47)%130)}" cy="${30+((i*29)%100)}" r="${5+(i%3)}" fill="#6b7280" opacity=".25"/>`; }
+      o+=`<rect x="240" y="40" width="70" height="100" rx="8" fill="#fff" stroke="#334155"/><text x="275" y="58" text-anchor="middle" font-size="11">이온 전류</text><rect x="262" y="${130-cur*60}" width="26" height="${cur*60}" fill="${alarm?'#dc2626':'#3b82f6'}"/><line x1="256" y1="100" x2="294" y2="100" stroke="#dc2626" stroke-dasharray="3 2"/><text x="275" y="155" text-anchor="middle" font-size="10" fill="#475569">기준선 아래면 경보</text>`;
+      return [o, alarm?'alarm':'idle', alarm?'경보':(S>0?'연기 유입':'대기')]; },
+    photo(p){ const S=clamp(p*1.2); let o='';
+      o+=`<rect x="30" y="20" width="200" height="140" rx="12" fill="#1f2937"/>`;
+      o+=`<rect x="36" y="80" width="26" height="18" rx="3" fill="#fde68a"/><text x="49" y="114" text-anchor="middle" font-size="10" fill="#e5e7eb">발광부</text>`;
+      o+=`<line x1="62" y1="89" x2="224" y2="89" stroke="#fde68a" stroke-width="3" opacity=".7"/><rect x="216" y="80" width="10" height="18" fill="#374151"/>`;
+      o+=`<rect x="120" y="24" width="26" height="18" rx="3" fill="${S>0.5?'#ef4444':'#64748b'}"/><text x="160" y="36" font-size="10" fill="#e5e7eb">수광부</text>`;
+      const n=Math.round(S*16); const now=performance.now()/1000;
+      for(let i=0;i<n;i++){ const x=80+((i*41)%130)+Math.sin(now+i)*4, yy=70+((i*23)%40)+Math.cos(now*0.8+i)*4; o+=`<circle cx="${x}" cy="${yy}" r="${4+(i%3)}" fill="#9ca3af" opacity=".55"/>`;
+        if(Math.abs(yy-89)<14) o+=`<line x1="${x}" y1="${yy}" x2="133" y2="42" stroke="#fde68a" stroke-width="1.2" opacity=".8"/>`; }
+      const alarm=S>0.5;
+      o+=`<rect x="248" y="40" width="64" height="100" rx="8" fill="#fff" stroke="#334155"/><text x="280" y="58" text-anchor="middle" font-size="11">받은 빛</text><rect x="268" y="${130-S*60}" width="24" height="${S*60}" fill="${alarm?'#dc2626':'#f59e0b'}"/><line x1="262" y1="100" x2="300" y2="100" stroke="#dc2626" stroke-dasharray="3 2"/>`;
+      return [o, alarm?'alarm':'idle', alarm?'경보':(S>0?'연기 유입':'대기')]; }
+  };
+  const cards=[...document.querySelectorAll('.det')].map(el=>{
+    const [play,rst]=el.querySelectorAll('.btn'); const c={el,svg:el.querySelector('svg'),stateEl:el.querySelector('.state'),key:el.dataset.det,p:0,on:false,mode:'fast'};
+    play.onclick=()=>{ c.on=true; };
+    rst.onclick=()=>{ c.on=false; c.p=0; };
+    const m=el.querySelector('.mode'); if(m) m.onchange=()=>{ c.mode=m.value; c.p=0; c.on=false; };
+    return c; });
+  let last=performance.now();
+  function loop(now){ const dt=(now-last)/1000; last=now;
+    for(const c of cards){ if(c.on) c.p=Math.min(1,c.p+dt/5); const [o,st,tx]=R[c.key](c.p,c.mode); c.svg.innerHTML=o; c.stateEl.className='state '+st; c.stateEl.textContent=tx; }
+    requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
