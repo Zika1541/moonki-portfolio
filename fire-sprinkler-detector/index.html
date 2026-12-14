@@ -132,6 +132,34 @@
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/" } }
 </script>
+<style>
+  /* 휴대폰 */
+  .touchbtn{display:none}
+  #stageFire{display:none}
+  .sysnote{display:none}
+  @media (max-width:600px){.sysscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.sysscroll svg{width:680px!important;max-width:none}.sysnote{display:block;margin:6px 0 0;font-size:12px}}
+  @media (max-width:900px){
+    .grid-3d{display:flex;flex-direction:column;gap:12px}
+    .grid-3d>div:first-child{display:contents}
+    #stage{order:1;height:min(62vh,440px)}
+    .grid-3d>.panel{order:2}
+    .chartcard{order:3;margin-top:0}
+    .grid-3d>.panel{display:flex;flex-direction:column}
+    .grid-3d>.panel .btns{order:-1;margin:0 0 14px}
+    .grid-3d>.panel .btns .btn{flex:1;padding:12px;font-size:16px}
+    .hud{font-size:11px;min-width:0;padding:6px 8px;left:8px;top:8px;line-height:1.35}
+    .hud .row{gap:8px}
+    .viewbtns{right:8px;top:8px}
+    .viewbtns button{font-size:12px;padding:6px 8px}
+    .hint{left:8px;right:auto;bottom:8px;font-size:11px;color:#cbd5e1}
+    #stageFire{display:block;position:absolute;right:8px;bottom:8px;font:inherit;font-size:15px;font-weight:700;padding:10px 16px;border:0;border-radius:10px;background:#dc2626;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+    #stageFire:disabled{background:#64748b}
+  }
+  @media (pointer:coarse){
+    .touchbtn{display:block;position:absolute;right:8px;top:48px;font:inherit;font-size:12px;padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:9px;background:rgba(20,22,26,.78);color:#f1f5f9}
+    .touchbtn.on{background:#2563eb;border-color:#2563eb}
+  }
+</style>
 </head>
 <body>
 
@@ -179,7 +207,9 @@
           <div class="row"><span>방수량·분출속도</span><b id="hFlow">—</b></div>
         </div>
         <div class="viewbtns" id="viewBtns"><button data-v="close" class="on">헤드 클로즈업</button><button data-v="room">실내 전경</button></div>
-        <div class="hint">드래그 회전 · 휠 확대</div>
+        <button class="touchbtn" id="touchRot" type="button">3D 회전 켜기</button>
+        <button id="stageFire" type="button">화재 시작</button>
+        <div class="hint" id="hint">드래그 회전 · 휠 확대</div>
       </div>
       <div class="card chartcard">
         <canvas id="chart"></canvas>
@@ -266,7 +296,8 @@
   <p class="sub">방식은 밸브 뒤쪽 배관(2차측)에 평소 무엇이 차 있느냐, 그리고 밸브를 무엇이 여느냐로 갈립니다. 방식을 고르고 <b>작동 재생</b>을 눌러 보세요.</p>
   <div class="card sys">
     <div class="tabs" id="sysTabs"></div>
-    <svg id="sysSvg" viewBox="0 0 900 320" aria-label="스프링클러설비 계통도"></svg>
+    <div class="sysscroll"><svg id="sysSvg" viewBox="0 0 900 320" aria-label="스프링클러설비 계통도"></svg></div>
+    <p class="note sysnote">← 좌우로 밀어 계통도 전체를 보세요</p>
     <div class="legend">
       <span><i style="background:var(--water)"></i>가압수</span>
       <span><i style="background:#94a3b8"></i>압축공기</span>

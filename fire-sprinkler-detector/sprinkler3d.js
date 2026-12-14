@@ -39,6 +39,20 @@ scene.environmentIntensity = 0.75;
 const camera = new THREE.PerspectiveCamera(35, 1, 0.005, 60);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+// 휴대폰: 기본은 한 손가락 스크롤이 페이지를 움직이게 두고, '3D 회전 켜기'를 눌렀을 때만 회전·확대
+const coarse = matchMedia('(pointer:coarse)').matches;
+function setTouchRot(on) {
+  controls.enabled = on;
+  renderer.domElement.style.touchAction = on ? 'none' : 'pan-y';
+  const b = document.getElementById('touchRot');
+  if (b) { b.classList.toggle('on', on); b.textContent = on ? '3D 회전 끄기' : '3D 회전 켜기'; }
+  const h = document.getElementById('hint');
+  if (h) h.textContent = on ? '한 손가락 회전 · 두 손가락 확대' : '';
+}
+if (coarse) {
+  setTouchRot(false);
+  document.getElementById('touchRot').onclick = () => setTouchRot(!controls.enabled);
+}
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8a84, 0.6); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xfff4e6, 1.4);
@@ -558,6 +572,9 @@ const bindRange = (id, keyName, outId, fmt, after) => { const el = $(id); const 
 bindRange('rngH', 'H', 'valH', v => v.toFixed(1) + ' m', () => { if (!S.running) fullReset(); });
 bindRange('rngR', 'r', 'valR', v => v.toFixed(1) + ' m', () => { if (!S.running) fullReset(); });
 bindRange('rngP', 'P', 'valP', v => v.toFixed(2) + ' MPa → ' + Math.round(flowLpm()) + ' L/min');
+{ const sf = $('stageFire'), bf = $('btnFire');
+  sf.onclick = () => bf.click();
+  new MutationObserver(() => { sf.textContent = bf.textContent; sf.disabled = bf.disabled; }).observe(bf, { childList: true, characterData: true, subtree: true, attributes: true }); }
 $('btnFire').onclick = () => {
   if (!S.running) { S.running = true; lockInputs(true); $('btnFire').textContent = '일시정지'; if (!S.active) setStep(1); }
   else { S.running = false; $('btnFire').textContent = '계속'; }
