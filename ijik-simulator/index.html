@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>이직확인서 작성 시뮬레이터 | 피보험단위기간 · 평균임금 계산기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-day-active {
+      background-color: #fef2f2;
+      color: #dc2626;
+      border: 2px solid #ef4444;
+      font-weight: 700;
+    }
+    .cal-day-inactive {
+      background-color: #ffffff;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+    .cal-day-out {
+      background-color: #f1f5f9;
+      color: #cbd5e1;
+      border: 1px dashed #e2e8f0;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            이직확인서 작성 시뮬레이터
+          </h1>
+          <p class="text-xs text-slate-500">
+            Hanna의 하루 :) 블로그 [이직확인서 2탄] 기준 · 피보험단위기간 &amp; 평균임금 산정명세
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-copy-summary" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>결과 복사</span>
+        </button>
+        <button id="btn-print" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">인쇄 / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Preset Selector Banner -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+            블로그 예시 4가지로 바로 확인하거나, 내 정보로 직접 계산해 보세요
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            예시를 누르면 블로그 글의 근무 형태·급여·상여금·연차수당이 그대로 입력됩니다. 이후 날짜와 금액을 내 상황에 맞게 수정하세요.
+          </p>
+        </div>
+        <button id="btn-reset-custom" type="button"
+          class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          내 정보로 새로 입력
+        </button>
+      </div>
+      <div id="preset-buttons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Validation Error Banner -->
+    <div id="error-banner" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 flex items-start gap-2.5">
+      <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+      <div id="error-message"></div>
+    </div>
+
+    <!-- Two-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- LEFT: User Input Form -->
+      <div class="lg:col-span-5 space-y-5 no-print">
+        <!-- Step 1: Worker & Schedule -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <h2 class="text-base font-bold text-slate-900">근로자 정보 및 근무 형태</h2>
+            </div>
+            <span id="tenure-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 tabular-nums"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="input-hire-date" class="block text-xs font-semibold text-slate-700 mb-1.5">입사일</label>
+              <input id="input-hire-date" type="date"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="input-leave-date" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                이직일 <span class="font-normal text-slate-400">(마지막 근무일)</span>
+              </label>
+              <input id="input-leave-date" type="date"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Workdays -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-slate-700">1주 소정근로요일</label>
+              <span id="workdays-count-label" class="text-xs font-semibold text-emerald-700"></span>
+            </div>
+            <div id="workday-toggles" class="grid grid-cols-7 gap-1.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Paid Weekly Holiday -->
+          <div>
+            <label for="select-paid-holiday" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              유급 주휴일 <span class="font-normal text-slate-400">(보수지급기초일수 포함)</span>
+            </label>
+            <select id="select-paid-holiday"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="0">일요일 (일반적)</option>
+              <option value="6">토요일</option>
+              <option value="1">월요일</option>
+              <option value="2">화요일</option>
+              <option value="3">수요일</option>
+              <option value="4">목요일</option>
+              <option value="5">금요일</option>
+              <option value="none">없음 (주 15시간 미만 등)</option>
+            </select>
+          </div>
+
+          <!-- Base Salary & Raise -->
+          <div class="pt-2 border-t border-slate-100 space-y-3">
+            <div>
+              <label for="input-monthly-salary" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                최근 월 기본급 (세전, 원)
+              </label>
+              <div class="relative">
+                <input id="input-monthly-salary" type="text" inputmode="numeric"
+                  class="w-full rounded-xl border border-slate-300 pl-3 pr-10 py-2 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="checkbox-has-raise" type="checkbox"
+                class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span class="text-xs font-semibold text-slate-700">산정기간 중 급여 인상(최저임금 변경 등)이 있었음</span>
+            </label>
+
+            <div id="raise-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <label for="input-raise-date" class="block text-xs font-semibold text-slate-700 mb-1">인상 적용일</label>
+                <input id="input-raise-date" type="date"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="input-prev-salary" class="block text-xs font-semibold text-slate-700 mb-1">인상 전 월 기본급 (원)</label>
+                <input id="input-prev-salary" type="text" inputmode="numeric"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2: Bonuses, Annual Leave, Other Allowances -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+            <h2 class="text-base font-bold text-slate-900">상여금 · 연차수당 · 기타수당</h2>
+          </div>
+
+          <!-- Bonuses -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xs font-bold text-slate-800">정기상여금</h3>
+                <p class="text-[11px] text-slate-500">이직일 이전 12개월 내 지급분만 자동 반영 (1년 미만은 재직기간 비례)</p>
+              </div>
+              <button id="btn-add-bonus" type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 추가
+              </button>
+            </div>
+            <div id="bonus-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Annual Leave Allowances -->
+          <div class="space-y-2.5 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xs font-bold text-slate-800">미사용 연차수당</h3>
+                <p class="text-[11px] text-slate-500">전년도 미사용 수당만 3/12 반영 · 퇴직 발생 수당은 자동 제외</p>
+              </div>
+              <button id="btn-add-leave" type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 추가
+              </button>
+            </div>
+            <div id="leave-list" class="space-y-2"></div>
+          </div>
+
+          <!-- Other Allowances -->
+          <div class="space-y-2.5 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xs font-bold text-slate-800">기타수당 (임금성 확인 필요)</h3>
+                <p class="text-[11px] text-slate-500">이직 전 3개월 산정기간 내 + 임금 해당 시 해당 월에 합산</p>
+              </div>
+              <button id="btn-add-other" type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 추가
+              </button>
+            </div>
+            <div id="other-list" class="space-y-2"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT: Live Simulation Results -->
+      <div class="lg:col-span-7 space-y-5">
+        <!-- Summary KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-500">통산피보험단위기간</span>
+              <span id="kpi-unit-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+            </div>
+            <div id="kpi-unit-days" class="text-2xl font-extrabold text-slate-900 tabular-nums">-</div>
+            <p id="kpi-unit-sub" class="text-[11px] text-slate-500 mt-1"></p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-500">평균임금 산정기간</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">최근 3개월</span>
+            </div>
+            <div id="kpi-wage-days" class="text-2xl font-extrabold text-slate-900 tabular-nums">-</div>
+            <p id="kpi-wage-range" class="text-[11px] text-slate-500 mt-1 tabular-nums"></p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-semibold text-slate-500">산정명세 총계</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">참고용</span>
+            </div>
+            <div id="kpi-grand-total" class="text-2xl font-extrabold text-emerald-700 tabular-nums">-</div>
+            <p id="kpi-daily-avg" class="text-[11px] text-slate-500 mt-1 tabular-nums"></p>
+          </div>
+        </section>
+
+        <!-- Result Navigation Tabs -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 px-2 pt-2 flex gap-1 overflow-x-auto no-print" role="tablist">
+            <button data-tab="unit" type="button" role="tab"
+              class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap cursor-pointer">
+              1. 피보험단위기간 산정
+            </button>
+            <button data-tab="wage" type="button" role="tab"
+              class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap cursor-pointer">
+              2. 평균임금 산정명세
+            </button>
+            <button data-tab="checklist" type="button" role="tab"
+              class="tab-btn px-4 py-2.5 text-sm font-bold rounded-t-xl border-b-2 transition whitespace-nowrap cursor-pointer">
+              3. 작성 시 필수 확인사항
+            </button>
+          </div>
+
+          <!-- TAB 1: Insured Unit Period -->
+          <div id="panel-unit" class="p-5 space-y-5">
+            <!-- Interactive Separation Month Calendar -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 print-break-avoid">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 id="calendar-title" class="text-sm font-bold text-slate-900"></h3>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    빨간 테두리 날짜가 보수지급기초일수입니다. 날짜를 클릭해 무급휴가 제외·유급휴일 추가를 직접 조정할 수 있어요.
+                  </p>
+                </div>
+                <button id="btn-reset-calendar" type="button"
+                  class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 underline cursor-pointer no-print">
+                  달력 수동조정 초기화
+                </button>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-500 mb-1.5">
+                <span class="text-rose-500">일</span>
+                <span>월</span>
+                <span>화</span>
+                <span>수</span>
+                <span>목</span>
+                <span>금</span>
+                <span class="text-blue-500">토</span>
+              </div>
+              <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+              <div class="flex flex-wrap items-center gap-4 mt-3 text-[11px] text-slate-600">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded border-2 border-red-500 bg-red-50 inline-block"></span>
+                  보수지급기초일수 포함
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded border border-slate-300 bg-white inline-block"></span>
+                  제외 (무급휴무일 등)
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded border border-dashed border-slate-300 bg-slate-100 inline-block"></span>
+                  근무기간 외
+                </span>
+              </div>
+            </div>
+
+            <!-- Monthly Unit Period Table -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-sm font-bold text-slate-900">피보험단위기간 산정대상기간 표</h3>
+                <span class="text-xs text-slate-500">이직일 기준 역산 · 180일 도달 월(또는 입사월)까지 표시</span>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-100 text-slate-700 text-xs font-bold">
+                    <tr>
+                      <th class="px-3.5 py-2.5">산정대상기간</th>
+                      <th class="px-3.5 py-2.5 text-center">보수지급기초일수</th>
+                      <th class="px-3.5 py-2.5 text-right">누적 일수</th>
+                    </tr>
+                  </thead>
+                  <tbody id="unit-table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+                  <tfoot class="bg-emerald-50/70 font-bold text-slate-900 border-t border-slate-200">
+                    <tr>
+                      <td class="px-3.5 py-3">통산피보험단위기간 합계</td>
+                      <td id="unit-table-total" class="px-3.5 py-3 text-center text-emerald-700 tabular-nums"></td>
+                      <td id="unit-table-status" class="px-3.5 py-3 text-right text-xs"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2 leading-relaxed">
+                ※ 관공서 공휴일의 유급 처리 여부나 결근·무급휴가 여부에 따라 실제 회사 급여대장의 보수지급기초일수와 차이가 날 수 있으므로, 표의 일수 칸을 직접 수정해 맞추실 수 있습니다.
+              </p>
+            </div>
+          </div>
+
+          <!-- TAB 2: Average Wage Details -->
+          <div id="panel-wage" class="hidden p-5 space-y-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">평균임금 산정명세 표</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    중도 입·퇴사 월은 일할계산(10원 미만 절사)으로 자동 입력됩니다. 실제 급여명세서 금액이 다르면 기본급 칸을 직접 수정하세요.
+                  </p>
+                </div>
+                <button id="btn-reset-wages" type="button"
+                  class="hidden text-xs font-medium text-slate-600 hover:text-slate-900 underline cursor-pointer no-print">
+                  일할계산 자동값으로 복원
+                </button>
+              </div>
+
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-100 text-slate-700 text-xs font-bold">
+                    <tr>
+                      <th class="px-3 py-2.5">임금 계산기간</th>
+                      <th class="px-2.5 py-2.5 text-center">일수</th>
+                      <th class="px-3 py-2.5 text-right">기본급 (원)</th>
+                      <th class="px-3 py-2.5 text-right">기타수당 (원)</th>
+                      <th class="px-3 py-2.5 text-right">총임금액 (원)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wage-table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+                  <tfoot class="divide-y divide-slate-200 border-t-2 border-slate-200 tabular-nums">
+                    <tr class="bg-slate-50 font-bold text-slate-800">
+                      <td class="px-3 py-2.5">3개월 임금 합계</td>
+                      <td id="wage-sum-days" class="px-2.5 py-2.5 text-center"></td>
+                      <td id="wage-sum-base" class="px-3 py-2.5 text-right"></td>
+                      <td id="wage-sum-other" class="px-3 py-2.5 text-right"></td>
+                      <td id="wage-sum-total" class="px-3 py-2.5 text-right"></td>
+                    </tr>
+                    <tr class="bg-white text-slate-700">
+                      <td colspan="4" class="px-3 py-2.5 text-xs sm:text-sm">
+                        <span class="font-semibold">연차수당</span>
+                        <span class="text-xs text-slate-500 ml-1">(전년도 미사용 연차수당 × 3/12)</span>
+                      </td>
+                      <td id="wage-leave-val" class="px-3 py-2.5 text-right font-semibold"></td>
+                    </tr>
+                    <tr class="bg-white text-slate-700">
+                      <td colspan="4" class="px-3 py-2.5 text-xs sm:text-sm">
+                        <span class="font-semibold">상여금</span>
+                        <span id="wage-bonus-formula-label" class="text-xs text-slate-500 ml-1"></span>
+                      </td>
+                      <td id="wage-bonus-val" class="px-3 py-2.5 text-right font-semibold"></td>
+                    </tr>
+                    <tr class="bg-emerald-50 font-extrabold text-slate-900">
+                      <td colspan="4" class="px-3 py-3">평균임금 산정 총계</td>
+                      <td id="wage-grand-total" class="px-3 py-3 text-right text-emerald-700 text-base"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- Transparent Breakdown / Reasoning -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 print-break-avoid">
+              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="info" class="w-4 h-4 text-emerald-600"></i>
+                상여금 · 연차수당 · 기타수당 자동 판정 근거
+              </h4>
+              <ul id="reasoning-list" class="space-y-2 text-xs text-slate-700 leading-relaxed"></ul>
+            </div>
+          </div>
+
+          <!-- TAB 3: Checklist -->
+          <div id="panel-checklist" class="hidden p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-900">이직확인서 제출 전 공통 확인 사항 4가지</h3>
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <h4 class="text-xs font-bold text-slate-900 mb-1">1. 피보험단위기간 (보수지급기초일수)</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  단순 달력상 일수가 아니라 실제 근로일과 유급 주휴일 등 보수 지급의 기초가 된 날을 합산합니다. 180일 미만이라면 이직 전 18개월 이내 이전 직장의 피보험단위기간 합산이 필요한지 확인해야 합니다.
+                </p>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <h4 class="text-xs font-bold text-slate-900 mb-1">2. 평균임금 산정기간 및 일할계산</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  이직일 이전 3개월 동안의 임금총액을 입력합니다. 중도 퇴사월·시작월처럼 한 달 전체가 포함되지 않는 달은 해당 기간에 지급된 임금을 입력하며, 재직기간이 3개월 미만이면 실제 재직기간 전체를 기준으로 산정합니다.
+                </p>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <h4 class="text-xs font-bold text-slate-900 mb-1">3. 급여 인상 및 변동 구분</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  산정기간 중 급여 인상이나 연도 변경에 따른 최저임금 인상이 있었다면, 인상 전과 후의 급여를 구분해 각 기간에 해당하는 실제 금액을 입력해야 합니다.
+                </p>
+              </div>
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <h4 class="text-xs font-bold text-slate-900 mb-1">4. 상여금 · 연차수당 · 기타수당 산입 기준</h4>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  정기상여금은 이직 전 12개월 지급분의 3/12(1년 미만 재직 시 산정기간 일수/실제 재직일수 비례)을 반영합니다. 미사용 연차수당은 전년도 미사용분만 3/12 반영하고, 퇴직으로 비로소 지급사유가 발생한 연차수당은 제외합니다. 기타수당은 임금 해당 여부를 확인한 뒤 산정 대상에 포함합니다.
+                </p>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
+              <strong>주의 안내:</strong> 이 도구는 블로그 가이드의 작성 흐름을 직접 연습해 볼 수 있도록 만든 참고용 시뮬레이터입니다. 실제 구직급여 일액은 통상임금과의 비교 및 해당 연도 상·하한액 기준이 추가 적용되므로, 최종 신고 및 판단이 어려운 항목은 <strong>고용24</strong> 안내 또는 <strong>고용노동부 고객상담센터(1350)</strong>를 통해 꼭 확인하세요.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-8 py-5 px-4 sm:px-6 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>
+        참고 기준: <a href="https://m.blog.naver.com/0e468/224481975284?referrerCode=1" target="_blank" rel="noopener noreferrer"
+          class="text-emerald-700 font-semibold hover:underline">Hanna의 하루 :) — [이직확인서 2탄] 근무 형태별 작성 예시 4가지</a>
+      </p>
+      <p>실제 이직확인서 신고 전 고용24 · 고용노동부(1350) 기준을 최종 확인하세요.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-text">복사되었습니다.</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+      // Grounded 4 blog examples from Hanna의 하루 :) [이직확인서 2탄]
+      const PRESETS = {
+        case1: {
+          id: 'case1',
+          badge: '사례 ①',
+          name: '김성실 씨',
+          desc: '주 5일 · 정기상여 · 기타수당',
+          hireDate: '2023-05-10',
+          leaveDate: '2026-09-10',
+          workDays: [1, 2, 3, 4, 5],
+          paidHoliday: 0,
+          monthlySalary: 3250000,
+          hasRaise: false,
+          raiseDate: '',
+          prevSalary: 3250000,
+          bonuses: [
+            { id: 'b1', date: '2025-12-15', amount: 400000, label: '25년 12월 상여금' },
+            { id: 'b2', date: '2026-02-15', amount: 500000, label: '26년 2월 상여금' },
+            { id: 'b3', date: '2026-07-15', amount: 500000, label: '26년 7월 상여금' }
+          ],
+          annualLeaves: [
+            { id: 'l1', type: 'on_resignation', amount: 373200, label: '26년 미사용 연차수당 (3개)' }
+          ],
+          otherAllowances: [
+            { id: 'o1', date: '2026-06-25', amount: 1000000, label: '26년 6월 기타수당', isWage: true }
+          ],
+          wageOverrides: {}
+        },
+        case2: {
+          id: 'case2',
+          badge: '사례 ②',
+          name: '박친절 씨',
+          desc: '주 5일 · 급여인상 · 전년도 연차',
+          hireDate: '2018-09-11',
+          leaveDate: '2026-02-10',
+          workDays: [1, 2, 3, 4, 5],
+          paidHoliday: 0,
+          monthlySalary: 3866500,
+          hasRaise: true,
+          raiseDate: '2026-01-01',
+          prevSalary: 3657500,
+          bonuses: [
+            { id: 'b1', date: '2025-02-09', amount: 500000, label: '25년 2월 9일 상여금' },
+            { id: 'b2', date: '2025-12-15', amount: 700000, label: '25년 12월 상여금' },
+            { id: 'b3', date: '2026-01-15', amount: 700000, label: '26년 1월 상여금' }
+          ],
+          annualLeaves: [
+            { id: 'l1', type: 'prev_year', amount: 420000, label: '25년 전년도 연차수당 (3개)' },
+            { id: 'l2', type: 'on_resignation', amount: 1184000, label: '26년 퇴직 발생 연차수당 (8개)' }
+          ],
+          otherAllowances: [
+            { id: 'o1', date: '2025-10-25', amount: 1500000, label: '25년 10월 기타수당', isWage: true }
+          ],
+          wageOverrides: { '2025-11': 2438340 }
+        },
+        case3: {
+          id: 'case3',
+          badge: '사례 ③',
+          name: '이루팡 씨',
+          desc: '주 3일(월·수·금) 단시간 근로',
+          hireDate: '2023-05-10',
+          leaveDate: '2026-07-24',
+          workDays: [1, 3, 5],
+          paidHoliday: 0,
+          monthlySalary: 2006400,
+          hasRaise: false,
+          raiseDate: '',
+          prevSalary: 2006400,
+          bonuses: [],
+          annualLeaves: [
+            { id: 'l1', type: 'on_resignation', amount: 115200, label: '26년 미사용 연차수당 (1개)' }
+          ],
+          otherAllowances: [],
+          wageOverrides: { '2026-07': 1553350 }
+        },
+        case4: {
+          id: 'case4',
+          badge: '사례 ④',
+          name: '최농땡 씨',
+          desc: '주 4일 · 3개월 미만 중도입사',
+          hireDate: '2025-12-24',
+          leaveDate: '2026-03-15',
+          workDays: [1, 2, 3, 4],
+          paidHoliday: 0,
+          monthlySalary: 2156880,
+          hasRaise: true,
+          raiseDate: '2026-01-01',
+          prevSalary: 2096270,
+          bonuses: [
+            { id: 'b1', date: '2026-02-15', amount: 200000, label: '26년 2월 상여금' }
+          ],
+          annualLeaves: [
+            { id: 'l1', type: 'on_resignation', amount: 743040, label: '26년 미사용 연차수당 (9개)' }
+          ],
+          otherAllowances: [],
+          wageOverrides: { '2026-03': 1043660, '2025-12': 540976 }
+        }
+      };
+
+      let uidCounter = 100;
+      const nextId = (prefix) => prefix + (++uidCounter);
+
+      let state = {
+        activePreset: 'case1',
+        activeTab: 'unit',
+        hireDate: '',
+        leaveDate: '',
+        workDays: [1, 2, 3, 4, 5],
+        paidHoliday: 0,
+        monthlySalary: 3250000,
+        hasRaise: false,
+        raiseDate: '',
+        prevSalary: 3250000,
+        bonuses: [],
+        annualLeaves: [],
+        otherAllowances: [],
+        calendarOverrides: {},
+        unitDayOverrides: {},
+        wageOverrides: {}
+      };
+
+      // Date helpers (always local, avoiding UTC shift)
+      function parseDate(str) {
+        if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const [y, m, d] = str.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+        return dt;
+      }
+
+      function formatDate(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatYM(y, mZero) {
+        return `${y}-${String(mZero + 1).padStart(2, '0')}`;
+      }
+
+      function daysInMonth(y, mZero) {
+        return new Date(y, mZero + 1, 0).getDate();
+      }
+
+      function addDays(dt, n) {
+        return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+      }
+
+      function subtractMonths(dt, months) {
+        const targetYear = dt.getFullYear();
+        const targetMonth = dt.getMonth() - months;
+        const base = new Date(targetYear, targetMonth, 1);
+        const maxDay = daysInMonth(base.getFullYear(), base.getMonth());
+        return new Date(base.getFullYear(), base.getMonth(), Math.min(dt.getDate(), maxDay));
+      }
+
+      function diffDaysInclusive(start, end) {
+        const utcStart = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+        const utcEnd = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+        return Math.floor((utcEnd - utcStart) / 86400000) + 1;
+      }
+
+      function formatKRW(num) {
+        const safe = Number.isFinite(num) ? Math.round(num) : 0;
+        return safe.toLocaleString('ko-KR') + '원';
+      }
+
+      function formatCommaNumber(num) {
+        const safe = Number.isFinite(Number(num)) ? Math.max(0, Math.round(Number(num))) : 0;
+        return safe.toLocaleString('ko-KR');
+      }
+
+      function parseCommaNumber(val) {
+        const digits = String(val || '').replace(/[^\d]/g, '');
+        return digits ? Number(digits) : 0;
+      }
+
+      function formatCurrencyInputLive(el) {
+        const raw = String(el.value || '');
+        const cursorFromEnd = raw.length - (el.selectionStart || raw.length);
+        const digits = raw.replace(/[^\d]/g, '');
+        const num = digits ? Number(digits) : 0;
+        const formatted = digits ? num.toLocaleString('ko-KR') : '';
+        if (el.value !== formatted) {
+          el.value = formatted;
+          const nextPos = Math.max(0, formatted.length - cursorFromEnd);
+          try { el.setSelectionRange(nextPos, nextPos); } catch (e) {}
+        }
+        return num;
+      }
+
+      function clonePreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+        state.activePreset = presetKey;
+        state.hireDate = p.hireDate;
+        state.leaveDate = p.leaveDate;
+        state.workDays = [...p.workDays];
+        state.paidHoliday = p.paidHoliday;
+        state.monthlySalary = p.monthlySalary;
+        state.hasRaise = p.hasRaise;
+        state.raiseDate = p.raiseDate;
+        state.prevSalary = p.prevSalary;
+        state.bonuses = p.bonuses.map((x) => ({ ...x }));
+        state.annualLeaves = p.annualLeaves.map((x) => ({ ...x }));
+        state.otherAllowances = p.otherAllowances.map((x) => ({ ...x }));
+        state.calendarOverrides = {};
+        state.unitDayOverrides = {};
+        state.wageOverrides = { ...p.wageOverrides };
+        syncInputsFromState();
+        renderAll();
+      }
+
+      function resetToCustom() {
+        const today = new Date();
+        const leaveStr = formatDate(today);
+        const hireDt = subtractMonths(today, 12);
+        state.activePreset = 'custom';
+        state.hireDate = formatDate(hireDt);
+        state.leaveDate = leaveStr;
+        state.workDays = [1, 2, 3, 4, 5];
+        state.paidHoliday = 0;
+        state.monthlySalary = 3000000;
+        state.hasRaise = false;
+        state.raiseDate = `${today.getFullYear()}-01-01`;
+        state.prevSalary = 2800000;
+        state.bonuses = [];
+        state.annualLeaves = [];
+        state.otherAllowances = [];
+        state.calendarOverrides = {};
+        state.unitDayOverrides = {};
+        state.wageOverrides = {};
+        syncInputsFromState();
+        renderAll();
+        showToast('내 정보를 입력할 수 있도록 초기화했습니다.');
+      }
+
+      // Core calculation engine
+      function computeSimulation() {
+        const hire = parseDate(state.hireDate);
+        const leave = parseDate(state.leaveDate);
+        if (!hire || !leave) {
+          return { error: '입사일과 이직일을 올바르게 입력해 주세요.' };
+        }
+        if (hire > leave) {
+          return { error: '입사일은 이직일보다 이전 날짜여야 합니다.' };
+        }
+
+        const totalTenureDays = diffDaysInclusive(hire, leave);
+        const countedDow = new Set(state.workDays);
+        if (state.paidHoliday !== null && state.paidHoliday !== undefined) {
+          countedDow.add(state.paidHoliday);
+        }
+
+        // 1. Insured Unit Period (피보험단위기간 산정대상기간)
+        const unitRows = [];
+        let cumulativeDays = 0;
+        let curY = leave.getFullYear();
+        let curM = leave.getMonth();
+        const leaveYM = formatYM(curY, curM);
+        let guard = 0;
+
+        while (guard < 36) {
+          guard++;
+          const mStart = new Date(curY, curM, 1);
+          const mEnd = new Date(curY, curM, daysInMonth(curY, curM));
+          const effStart = mStart < hire ? hire : mStart;
+          const effEnd = mEnd > leave ? leave : mEnd;
+          if (effStart > effEnd) break;
+
+          const ymKey = formatYM(curY, curM);
+          let autoDays = 0;
+          for (let d = effStart.getDate(); d <= effEnd.getDate(); d++) {
+            const dt = new Date(curY, curM, d);
+            const dStr = formatDate(dt);
+            const defaultIncluded = countedDow.has(dt.getDay());
+            const isIncluded = (ymKey === leaveYM && Object.prototype.hasOwnProperty.call(state.calendarOverrides, dStr))
+              ? state.calendarOverrides[dStr]
+              : defaultIncluded;
+            if (isIncluded) autoDays++;
+          }
+
+          const hasManualUnitOverride = ymKey !== leaveYM && Object.prototype.hasOwnProperty.call(state.unitDayOverrides, ymKey);
+          const finalDays = hasManualUnitOverride ? Math.max(0, Math.min(31, Number(state.unitDayOverrides[ymKey]) || 0)) : autoDays;
+          cumulativeDays += finalDays;
+
+          unitRows.push({
+            ymKey,
+            startStr: formatDate(effStart),
+            endStr: formatDate(effEnd),
+            days: finalDays,
+            autoDays,
+            cumulative: cumulativeDays,
+            isLeaveMonth: ymKey === leaveYM
+          });
+
+          if (cumulativeDays >= 180) break;
+          if (effStart.getTime() <= hire.getTime()) break;
+
+          curM -= 1;
+          if (curM < 0) {
+            curM = 11;
+            curY -= 1;
+          }
+        }
+
+        // 2. Average Wage 3-Month Period (평균임금 산정기간)
+        const threeMonthsAgo = addDays(subtractMonths(leave, 3), 1);
+        const wageStart = hire > threeMonthsAgo ? hire : threeMonthsAgo;
+        const wagePeriodDays = diffDaysInclusive(wageStart, leave);
+        const raiseDt = state.hasRaise ? parseDate(state.raiseDate) : null;
+
+        // Gather other allowances inside wage window
+        const otherAllowanceDetails = state.otherAllowances.map((item) => {
+          const dt = parseDate(item.date);
+          const amt = Math.max(0, Number(item.amount) || 0);
+          const inWindow = dt && dt >= wageStart && dt <= leave;
+          const included = Boolean(inWindow && item.isWage && amt > 0);
+          let reason = '';
+          if (!dt) reason = '지급일 미입력으로 제외';
+          else if (!inWindow) reason = `3개월 산정기간(${formatDate(wageStart)}~${formatDate(leave)}) 외 지급으로 제외`;
+          else if (!item.isWage) reason = '임금성 미체크로 제외';
+          else reason = `${formatYM(dt.getFullYear(), dt.getMonth())} 기타수당에 산입`;
+          return { ...item, dt, amt, inWindow, included, ymKey: dt ? formatYM(dt.getFullYear(), dt.getMonth()) : null, reason };
+        });
+
+        // Build monthly rows from leave month backward to wageStart month
+        const wageRows = [];
+        let wY = leave.getFullYear();
+        let wM = leave.getMonth();
+        let wGuard = 0;
+        while (wGuard < 6) {
+          wGuard++;
+          const mDaysTotal = daysInMonth(wY, wM);
+          const mStart = new Date(wY, wM, 1);
+          const mEnd = new Date(wY, wM, mDaysTotal);
+          const effStart = mStart < wageStart ? wageStart : mStart;
+          const effEnd = mEnd > leave ? leave : mEnd;
+          if (effStart > effEnd) break;
+
+          const ymKey = formatYM(wY, wM);
+          const rowDays = diffDaysInclusive(effStart, effEnd);
+
+          // Determine auto base wage (supports mid-period raise accurately)
+          let autoBase = 0;
+          const curSal = Math.max(0, Number(state.monthlySalary) || 0);
+          const preSal = Math.max(0, Number(state.prevSalary) || 0);
+          if (state.hasRaise && raiseDt) {
+            if (effEnd < raiseDt) {
+              autoBase = rowDays === mDaysTotal ? preSal : Math.floor((preSal * rowDays / mDaysTotal) / 10) * 10;
+            } else if (effStart >= raiseDt) {
+              autoBase = rowDays === mDaysTotal ? curSal : Math.floor((curSal * rowDays / mDaysTotal) / 10) * 10;
+            } else {
+              const beforeDays = diffDaysInclusive(effStart, addDays(raiseDt, -1));
+              const afterDays = diffDaysInclusive(raiseDt, effEnd);
+              const raw = (preSal * beforeDays / mDaysTotal) + (curSal * afterDays / mDaysTotal);
+              autoBase = Math.floor(raw / 10) * 10;
+            }
+          } else {
+            autoBase = rowDays === mDaysTotal ? curSal : Math.floor((curSal * rowDays / mDaysTotal) / 10) * 10;
+          }
+
+          const hasOverride = Object.prototype.hasOwnProperty.call(state.wageOverrides, ymKey);
+          const baseWage = hasOverride ? Math.max(0, Number(state.wageOverrides[ymKey]) || 0) : autoBase;
+
+          const otherWage = otherAllowanceDetails
+            .filter((o) => o.included && o.ymKey === ymKey)
+            .reduce((acc, o) => acc + o.amt, 0);
+
+          wageRows.push({
+            ymKey,
+            startStr: formatDate(effStart),
+            endStr: formatDate(effEnd),
+            days: rowDays,
+            baseWage,
+            autoBase,
+            hasOverride,
+            otherWage,
+            totalWage: baseWage + otherWage
+          });
+
+          if (effStart.getTime() <= wageStart.getTime()) break;
+          wM -= 1;
+          if (wM < 0) {
+            wM = 11;
+            wY -= 1;
+          }
+        }
+
+        const sumWageDays = wageRows.reduce((a, r) => a + r.days, 0);
+        const sumBaseWage = wageRows.reduce((a, r) => a + r.baseWage, 0);
+        const sumOtherWage = wageRows.reduce((a, r) => a + r.otherWage, 0);
+        const sumThreeMonthTotal = sumBaseWage + sumOtherWage;
+
+        // 3. Bonuses (직전 12개월)
+        const twelveMonthsAgo = addDays(subtractMonths(leave, 12), 1);
+        const bonusWindowStart = hire > twelveMonthsAgo ? hire : twelveMonthsAgo;
+        const isUnderOneYear = totalTenureDays < 365;
+
+        const bonusDetails = state.bonuses.map((b) => {
+          const dt = parseDate(b.date);
+          const amt = Math.max(0, Number(b.amount) || 0);
+          const included = Boolean(dt && dt >= bonusWindowStart && dt <= leave && amt > 0);
+          let reason = '';
+          if (!dt) reason = '지급일 미입력으로 제외';
+          else if (dt < bonusWindowStart || dt > leave) {
+            reason = `직전 12개월 산정기간(${formatDate(bonusWindowStart)}~${formatDate(leave)}) 외 지급으로 제외`;
+          } else {
+            reason = '산정기간 내 지급 → 반영 대상';
+          }
+          return { ...b, dt, amt, included, reason };
+        });
+
+        const includedBonusSum = bonusDetails.filter((b) => b.included).reduce((a, b) => a + b.amt, 0);
+        let bonusAllowance = 0;
+        let bonusFormulaText = '';
+        if (isUnderOneYear) {
+          bonusAllowance = totalTenureDays > 0 ? Math.round(includedBonusSum * (sumWageDays / totalTenureDays)) : 0;
+          bonusFormulaText = `(재직 1년 미만: 입사 후 상여금 × ${sumWageDays}일 / ${totalTenureDays}일)`;
+        } else {
+          bonusAllowance = Math.round(includedBonusSum * 3 / 12);
+          bonusFormulaText = `(직전 12개월 지급액 × 3/12)`;
+        }
+
+        // 4. Annual Leave Allowances (연차수당)
+        const leaveDetails = state.annualLeaves.map((l) => {
+          const amt = Math.max(0, Number(l.amount) || 0);
+          const included = l.type === 'prev_year' && amt > 0;
+          const reflected = included ? Math.round(amt * 3 / 12) : 0;
+          const reason = l.type === 'prev_year'
+            ? `전년도 미사용 연차수당 → 3/12 반영 (${formatKRW(reflected)})`
+            : '퇴직으로 인해 비로소 지급사유가 발생한 연차수당 → 평균임금 산정 제외 (0원)';
+          return { ...l, amt, included, reflected, reason };
+        });
+        const leaveAllowance = leaveDetails.reduce((a, l) => a + l.reflected, 0);
+
+        const grandTotal = sumThreeMonthTotal + bonusAllowance + leaveAllowance;
+        const avgDailyWage = sumWageDays > 0 ? Math.round(grandTotal / sumWageDays) : 0;
+
+        return {
+          error: null,
+          hire,
+          leave,
+          totalTenureDays,
+          countedDow,
+          unitRows,
+          totalUnitDays: cumulativeDays,
+          wageStart,
+          wageRows,
+          sumWageDays,
+          sumBaseWage,
+          sumOtherWage,
+          sumThreeMonthTotal,
+          bonusWindowStart,
+          isUnderOneYear,
+          bonusDetails,
+          includedBonusSum,
+          bonusAllowance,
+          bonusFormulaText,
+          leaveDetails,
+          leaveAllowance,
+          otherAllowanceDetails,
+          grandTotal,
+          avgDailyWage
+        };
+      }
+
+      // Sync form inputs from state
+      function syncInputsFromState() {
+        document.getElementById('input-hire-date').value = state.hireDate;
+        document.getElementById('input-leave-date').value = state.leaveDate;
+        document.getElementById('select-paid-holiday').value = state.paidHoliday === null ? 'none' : String(state.paidHoliday);
+        document.getElementById('input-monthly-salary').value = formatCommaNumber(state.monthlySalary);
+        document.getElementById('checkbox-has-raise').checked = state.hasRaise;
+        document.getElementById('input-raise-date').value = state.raiseDate || '';
+        document.getElementById('input-prev-salary').value = formatCommaNumber(state.prevSalary || 0);
+        document.getElementById('raise-fields').classList.toggle('hidden', !state.hasRaise);
+      }
+
+      function renderPresets() {
+        const container = document.getElementById('preset-buttons');
+        container.innerHTML = Object.values(PRESETS).map((p) => {
+          const active = state.activePreset === p.id;
+          return `
+            <button type="button" data-preset="${p.id}"
+              class="preset-btn text-left p-3 rounded-xl border transition cursor-pointer ${
+                active
+                  ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20'
+                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+              }">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'
+                }">${p.badge}</span>
+                <span class="text-xs font-bold text-slate-900">${p.name}</span>
+              </div>
+              <p class="text-xs text-slate-600 truncate">${p.desc}</p>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderWorkdayToggles() {
+        const container = document.getElementById('workday-toggles');
+        const order = [1, 2, 3, 4, 5, 6, 0];
+        container.innerHTML = order.map((dow) => {
+          const active = state.workDays.includes(dow);
+          return `
+            <button type="button" data-dow="${dow}"
+              class="dow-btn py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                active
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }">
+              ${DAY_NAMES[dow]}
+            </button>
+          `;
+        }).join('');
+        document.getElementById('workdays-count-label').textContent = `주 ${state.workDays.length}일 근무`;
+      }
+
+      function renderDynamicLists(sim) {
+        // Bonuses
+        const bonusEl = document.getElementById('bonus-list');
+        if (state.bonuses.length === 0) {
+          bonusEl.innerHTML = '<p class="text-xs text-slate-400 py-2 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 정기상여금이 없습니다.</p>';
+        } else {
+          bonusEl.innerHTML = state.bonuses.map((b, idx) => {
+            const detail = sim && !sim.error ? sim.bonusDetails[idx] : null;
+            const badge = detail
+              ? (detail.included
+                  ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">반영</span>'
+                  : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">기간 외 제외</span>')
+              : '';
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2" data-item-id="${b.id}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                    <input type="text" data-field="label" value="${escapeAttr(b.label)}" placeholder="항목명 (예: 설 상여금)"
+                      class="bonus-input flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+                    ${badge}
+                  </div>
+                  <button type="button" data-remove-bonus="${b.id}" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer" title="삭제">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" data-field="date" value="${escapeAttr(b.date)}"
+                    class="bonus-input bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800" />
+                  <input type="text" inputmode="numeric" data-field="amount" value="${formatCommaNumber(b.amount)}" placeholder="금액(원)"
+                    class="bonus-input bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800 tabular-nums text-right" />
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Annual leaves
+        const leaveEl = document.getElementById('leave-list');
+        if (state.annualLeaves.length === 0) {
+          leaveEl.innerHTML = '<p class="text-xs text-slate-400 py-2 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 미사용 연차수당이 없습니다.</p>';
+        } else {
+          leaveEl.innerHTML = state.annualLeaves.map((l) => {
+            const isPrev = l.type === 'prev_year';
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2" data-item-id="${l.id}">
+                <div class="flex items-center justify-between gap-2">
+                  <input type="text" data-field="label" value="${escapeAttr(l.label)}" placeholder="예: 전년도 미사용 연차수당"
+                    class="leave-input flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+                  <button type="button" data-remove-leave="${l.id}" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer" title="삭제">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select data-field="type" class="leave-input bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800">
+                    <option value="prev_year" ${isPrev ? 'selected' : ''}>전년도 미사용 (3/12 반영)</option>
+                    <option value="on_resignation" ${!isPrev ? 'selected' : ''}>퇴직으로 발생 (산정 제외)</option>
+                  </select>
+                  <input type="text" inputmode="numeric" data-field="amount" value="${formatCommaNumber(l.amount)}" placeholder="금액(원)"
+                    class="leave-input bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800 tabular-nums text-right" />
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Other allowances
+        const otherEl = document.getElementById('other-list');
+        if (state.otherAllowances.length === 0) {
+          otherEl.innerHTML = '<p class="text-xs text-slate-400 py-2 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 기타수당이 없습니다.</p>';
+        } else {
+          otherEl.innerHTML = state.otherAllowances.map((o, idx) => {
+            const detail = sim && !sim.error ? sim.otherAllowanceDetails[idx] : null;
+            const badge = detail
+              ? (detail.included
+                  ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">산입</span>'
+                  : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">제외</span>')
+              : '';
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2" data-item-id="${o.id}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                    <input type="text" data-field="label" value="${escapeAttr(o.label)}" placeholder="예: 6월 기타수당"
+                      class="other-input flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800" />
+                    ${badge}
+                  </div>
+                  <button type="button" data-remove-other="${o.id}" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer" title="삭제">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" data-field="date" value="${escapeAttr(o.date)}"
+                    class="other-input bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800" />
+                  <input type="text" inputmode="numeric" data-field="amount" value="${formatCommaNumber(o.amount)}" placeholder="금액(원)"
+                    class="other-input bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-800 tabular-nums text-right" />
+                </div>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                  <input type="checkbox" data-field="isWage" ${o.isWage ? 'checked' : ''}
+                    class="other-input w-3.5 h-3.5 rounded border-slate-300 text-emerald-600" />
+                  근로기준법상 임금에 해당함 (평균임금 산입 대상)
+                </label>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function escapeAttr(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderCalendar(sim) {
+        const leave = sim.leave;
+        const hire = sim.hire;
+        const y = leave.getFullYear();
+        const m = leave.getMonth();
+        const totalDays = daysInMonth(y, m);
+        const firstDow = new Date(y, m, 1).getDay();
+
+        const leaveMonthRow = sim.unitRows[0];
+        document.getElementById('calendar-title').textContent =
+          `${y}년 ${m + 1}월 보수지급기초일수 달력 (${leaveMonthRow ? leaveMonthRow.days : 0}일)`;
+
+        const hasCalOverrides = Object.keys(state.calendarOverrides).length > 0;
+        document.getElementById('btn-reset-calendar').classList.toggle('hidden', !hasCalOverrides);
+
+        let html = '';
+        for (let i = 0; i < firstDow; i++) {
+          html += '<div></div>';
+        }
+        for (let d = 1; d <= totalDays; d++) {
+          const dt = new Date(y, m, d);
+          const dStr = formatDate(dt);
+          const inRange = dt >= hire && dt <= leave;
+          if (!inRange) {
+            html += `<div class="cal-day-out rounded-lg py-2 text-center text-xs tabular-nums select-none">${d}</div>`;
+          } else {
+            const defaultInc = sim.countedDow.has(dt.getDay());
+            const isInc = Object.prototype.hasOwnProperty.call(state.calendarOverrides, dStr)
+              ? state.calendarOverrides[dStr]
+              : defaultInc;
+            html += `
+              <button type="button" data-cal-date="${dStr}" data-cal-active="${isInc}"
+                class="${isInc ? 'cal-day-active' : 'cal-day-inactive'} rounded-lg py-2 text-center text-xs tabular-nums transition hover:opacity-80 cursor-pointer">
+                ${d}
+              </button>
+            `;
+          }
+        }
+        document.getElementById('calendar-grid').innerHTML = html;
+      }
+
+      function renderResults(sim) {
+        const errBanner = document.getElementById('error-banner');
+        if (sim.error) {
+          errBanner.classList.remove('hidden');
+          document.getElementById('error-message').textContent = sim.error;
+          return;
+        }
+        errBanner.classList.add('hidden');
+
+        // Tenure badge
+        document.getElementById('tenure-badge').textContent = `재직 ${sim.totalTenureDays}일`;
+
+        // KPI 1: Unit Days
+        const met180 = sim.totalUnitDays >= 180;
+        document.getElementById('kpi-unit-days').textContent = `${sim.totalUnitDays}일`;
+        const unitBadge = document.getElementById('kpi-unit-badge');
+        unitBadge.textContent = met180 ? '180일 충족' : '180일 미만';
+        unitBadge.className = met180
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        document.getElementById('kpi-unit-sub').textContent = met180
+          ? `${sim.unitRows.length}개월 역산 기준 충족`
+          : '이전 직장 피보험단위기간 합산 여부 확인 필요';
+
+        // KPI 2: Wage Period
+        document.getElementById('kpi-wage-days').textContent = `${sim.sumWageDays}일`;
+        document.getElementById('kpi-wage-range').textContent =
+          `${formatDate(sim.wageStart)} ~ ${formatDate(sim.leave)}`;
+
+        // KPI 3: Grand Total
+        document.getElementById('kpi-grand-total').textContent = formatKRW(sim.grandTotal);
+        document.getElementById('kpi-daily-avg').textContent =
+          `1일 평균임금 약 ${formatKRW(sim.avgDailyWage)}`;
+
+        // Tab 1: Calendar & Unit Table
+        renderCalendar(sim);
+        const unitTbody = document.getElementById('unit-table-body');
+        unitTbody.innerHTML = sim.unitRows.map((row) => {
+          const dayCell = row.isLeaveMonth
+            ? `<span class="inline-block font-bold text-rose-600">${row.days}일</span> <span class="text-[11px] text-slate-400">(달력 연동)</span>`
+            : `<input type="number" min="0" max="31" data-unit-ym="${row.ymKey}" value="${row.days}"
+                class="unit-day-input w-16 text-center rounded-lg border border-slate-200 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" /> 일`;
+          return `
+            <tr class="hover:bg-slate-50/60">
+              <td class="px-3.5 py-2.5 text-xs sm:text-sm text-slate-800">${row.startStr} ~ ${row.endStr}</td>
+              <td class="px-3.5 py-2.5 text-center">${dayCell}</td>
+              <td class="px-3.5 py-2.5 text-right text-xs sm:text-sm font-semibold text-slate-700">${row.cumulative}일</td>
+            </tr>
+          `;
+        }).join('');
+        document.getElementById('unit-table-total').textContent = `${sim.totalUnitDays}일`;
+        document.getElementById('unit-table-status').innerHTML = met180
+          ? '<span class="text-emerald-700 font-bold">180일 이상</span>'
+          : '<span class="text-amber-700 font-bold">180일 미만</span>';
+
+        // Tab 2: Wage Table
+        const hasWageOverrides = Object.keys(state.wageOverrides).length > 0;
+        document.getElementById('btn-reset-wages').classList.toggle('hidden', !hasWageOverrides);
+
+        const wageTbody = document.getElementById('wage-table-body');
+        wageTbody.innerHTML = sim.wageRows.map((row) => `
+          <tr class="hover:bg-slate-50/60">
+            <td class="px-3 py-2.5 text-xs sm:text-sm text-slate-800 whitespace-nowrap">${row.startStr} ~ ${row.endStr}</td>
+            <td class="px-2.5 py-2.5 text-center text-xs sm:text-sm text-slate-700">${row.days}일</td>
+            <td class="px-3 py-2 text-right">
+              <input type="text" inputmode="numeric" data-wage-ym="${row.ymKey}" value="${formatCommaNumber(row.baseWage)}"
+                class="wage-base-input w-28 sm:w-32 text-right rounded-lg border ${
+                  row.hasOverride ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-white'
+                } px-2 py-1 text-xs sm:text-sm font-medium text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </td>
+            <td class="px-3 py-2.5 text-right text-xs sm:text-sm text-slate-700">${formatKRW(row.otherWage)}</td>
+            <td class="px-3 py-2.5 text-right text-xs sm:text-sm font-bold text-slate-900">${formatKRW(row.totalWage)}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('wage-sum-days').textContent = `${sim.sumWageDays}일`;
+        document.getElementById('wage-sum-base').textContent = formatKRW(sim.sumBaseWage);
+        document.getElementById('wage-sum-other').textContent = formatKRW(sim.sumOtherWage);
+        document.getElementById('wage-sum-total').textContent = formatKRW(sim.sumThreeMonthTotal);
+        document.getElementById('wage-leave-val').textContent = formatKRW(sim.leaveAllowance);
+        document.getElementById('wage-bonus-formula-label').textContent = sim.bonusFormulaText;
+        document.getElementById('wage-bonus-val').textContent = formatKRW(sim.bonusAllowance);
+        document.getElementById('wage-grand-total').textContent = formatKRW(sim.grandTotal);
+
+        // Reasoning list
+        const reasons = [];
+        if (sim.totalTenureDays < 90) {
+          reasons.push(`<li><strong>3개월 미만 중도입사:</strong> 실제 재직기간(${sim.totalTenureDays}일)을 기준으로 평균임금을 산정했습니다.</li>`);
+        }
+        if (state.hasRaise) {
+          reasons.push(`<li><strong>급여 인상 반영:</strong> ${state.raiseDate || '미지정'} 기준으로 인상 전(${formatKRW(state.prevSalary)})과 인상 후(${formatKRW(state.monthlySalary)}) 급여를 구분해 계산했습니다.</li>`);
+        }
+        if (sim.bonusDetails.length > 0) {
+          sim.bonusDetails.forEach((b) => {
+            reasons.push(`<li><strong>상여금 (${escapeAttr(b.label || b.date || '미입력')} · ${formatKRW(b.amt)}):</strong> ${b.reason}</li>`);
+          });
+          reasons.push(`<li><strong>상여금 최종 산입액:</strong> 반영 대상 총액 ${formatKRW(sim.includedBonusSum)} ${sim.bonusFormulaText} = <strong>${formatKRW(sim.bonusAllowance)}</strong></li>`);
+        } else {
+          reasons.push('<li><strong>정기상여금:</strong> 등록된 상여금이 없어 0원으로 계산되었습니다.</li>');
+        }
+        if (sim.leaveDetails.length > 0) {
+          sim.leaveDetails.forEach((l) => {
+            reasons.push(`<li><strong>연차수당 (${escapeAttr(l.label || '미입력')} · ${formatKRW(l.amt)}):</strong> ${l.reason}</li>`);
+          });
+        } else {
+          reasons.push('<li><strong>미사용 연차수당:</strong> 등록된 연차수당이 없어 0원으로 계산되었습니다.</li>');
+        }
+        if (sim.otherAllowanceDetails.length > 0) {
+          sim.otherAllowanceDetails.forEach((o) => {
+            reasons.push(`<li><strong>기타수당 (${escapeAttr(o.label || o.date || '미입력')} · ${formatKRW(o.amt)}):</strong> ${o.reason}</li>`);
+          });
+        }
+        document.getElementById('reasoning-list').innerHTML = reasons.join('');
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('border-emerald-600', isActive);
+          btn.classList.toggle('text-emerald-700', isActive);
+          btn.classList.toggle('bg-emerald-50/40', isActive);
+          btn.classList.toggle('border-transparent', !isActive);
+          btn.classList.toggle('text-slate-500', !isActive);
+          btn.classList.toggle('hover:text-slate-800', !isActive);
+        });
+        document.getElementById('panel-unit').classList.toggle('hidden', state.activeTab !== 'unit');
+        document.getElementById('panel-wage').classList.toggle('hidden', state.activeTab !== 'wage');
+        document.getElementById('panel-checklist').classList.toggle('hidden', state.activeTab !== 'checklist');
+      }
+
+      function renderAll() {
+        const sim = computeSimulation();
+        renderPresets();
+        renderWorkdayToggles();
+        renderDynamicLists(sim);
+        renderResults(sim);
+        renderTabs();
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      // Copy summary to clipboard (with execCommand fallback)
+      function copySummaryText() {
+        const sim = computeSimulation();
+        if (sim.error) {
+          showToast(sim.error);
+          return;
+        }
+        const lines = [
+          '[이직확인서 작성 시뮬레이션 결과]',
+          `근무기간: ${state.hireDate} ~ ${state.leaveDate} (총 ${sim.totalTenureDays}일)`,
+          `근무요일: 주 ${state.workDays.length}일 (${state.workDays.map((d) => DAY_NAMES[d]).join('·')}) / 유급 주휴일: ${state.paidHoliday === null ? '없음' : DAY_NAMES[state.paidHoliday] + '요일'}`,
+          '',
+          `1. 피보험단위기간 산정대상기간 (통산 ${sim.totalUnitDays}일)`,
+          ...sim.unitRows.map((r) => `  - ${r.startStr} ~ ${r.endStr}: ${r.days}일 (누적 ${r.cumulative}일)`),
+          '',
+          `2. 평균임금 산정명세 (${formatDate(sim.wageStart)} ~ ${formatDate(sim.leave)}, ${sim.sumWageDays}일)`,
+          ...sim.wageRows.map((r) => `  - ${r.startStr} ~ ${r.endStr} (${r.days}일): 기본급 ${formatKRW(r.baseWage)} / 기타수당 ${formatKRW(r.otherWage)} / 계 ${formatKRW(r.totalWage)}`),
+          `  - 3개월 임금 합계: ${formatKRW(sim.sumThreeMonthTotal)}`,
+          `  - 연차수당(3/12): ${formatKRW(sim.leaveAllowance)}`,
+          `  - 상여금: ${formatKRW(sim.bonusAllowance)} ${sim.bonusFormulaText}`,
+          `  - 산정명세 총계: ${formatKRW(sim.grandTotal)} (1일 평균임금 참고치 약 ${formatKRW(sim.avgDailyWage)})`,
+          '',
+          '※ 참고용 시뮬레이션이며 실제 신고 전 고용24 / 고용노동부(1350) 기준을 확인하세요.'
+        ];
+        const text = lines.join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast('작성 결과가 클립보드에 복사되었습니다.'))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('작성 결과가 클립보드에 복사되었습니다.');
+        } catch (e) {
+          showToast('복사에 실패했습니다. 화면을 직접 복사해 주세요.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }, 2600);
+      }
+
+      // Event Listeners
+      document.getElementById('preset-buttons').addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        clonePreset(btn.dataset.preset);
+      });
+
+      document.getElementById('btn-reset-custom').addEventListener('click', resetToCustom);
+      document.getElementById('btn-copy-summary').addEventListener('click', copySummaryText);
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+      document.getElementById('input-hire-date').addEventListener('change', (e) => {
+        state.activePreset = 'custom';
+        state.hireDate = e.target.value;
+        state.calendarOverrides = {};
+        state.unitDayOverrides = {};
+        state.wageOverrides = {};
+        renderAll();
+      });
+
+      document.getElementById('input-leave-date').addEventListener('change', (e) => {
+        state.activePreset = 'custom';
+        state.leaveDate = e.target.value;
+        state.calendarOverrides = {};
+        state.unitDayOverrides = {};
+        state.wageOverrides = {};
+        renderAll();
+      });
+
+      document.getElementById('workday-toggles').addEventListener('click', (e) => {
+        const btn = e.target.closest('.dow-btn');
+        if (!btn) return;
+        const dow = Number(btn.dataset.dow);
+        state.activePreset = 'custom';
+        if (state.workDays.includes(dow)) {
+          state.workDays = state.workDays.filter((d) => d !== dow);
+        } else {
+          state.workDays = [...state.workDays, dow].sort((a, b) => a - b);
+        }
+        state.calendarOverrides = {};
+        state.unitDayOverrides = {};
+        renderAll();
+      });
+
+      document.getElementById('select-paid-holiday').addEventListener('change', (e) => {
+        state.activePreset = 'custom';
+        state.paidHoliday = e.target.value === 'none' ? null : Number(e.target.value);
+        state.calendarOverrides = {};
+        state.unitDayOverrides = {};
+        renderAll();
+      });
+
+      document.getElementById('input-monthly-salary').addEventListener('input', (e) => {
+        state.activePreset = 'custom';
+        state.monthlySalary = formatCurrencyInputLive(e.target);
+        state.wageOverrides = {};
+        renderAll();
+      });
+
+      document.getElementById('checkbox-has-raise').addEventListener('change', (e) => {
+        state.activePreset = 'custom';
+        state.hasRaise = e.target.checked;
+        if (state.hasRaise && !state.raiseDate) {
+          state.raiseDate = state.leaveDate ? state.leaveDate.slice(0, 4) + '-01-01' : '';
+        }
+        state.wageOverrides = {};
+        syncInputsFromState();
+        renderAll();
+      });
+
+      document.getElementById('input-raise-date').addEventListener('change', (e) => {
+        state.activePreset = 'custom';
+        state.raiseDate = e.target.value;
+        state.wageOverrides = {};
+        renderAll();
+      });
+
+      document.getElementById('input-prev-salary').addEventListener('input', (e) => {
+        state.activePreset = 'custom';
+        state.prevSalary = formatCurrencyInputLive(e.target);
+        state.wageOverrides = {};
+        renderAll();
+      });
+
+      // Add dynamic rows
+      document.getElementById('btn-add-bonus').addEventListener('click', () => {
+        state.activePreset = 'custom';
+        state.bonuses.push({ id: nextId('b'), date: state.leaveDate || '', amount: 0, label: '정기상여금' });
+        renderAll();
+      });
+
+      document.getElementById('btn-add-leave').addEventListener('click', () => {
+        state.activePreset = 'custom';
+        state.annualLeaves.push({ id: nextId('l'), type: 'prev_year', amount: 0, label: '미사용 연차수당' });
+        renderAll();
+      });
+
+      document.getElementById('btn-add-other').addEventListener('click', () => {
+        state.activePreset = 'custom';
+        state.otherAllowances.push({ id: nextId('o'), date: state.leaveDate || '', amount: 0, label: '기타수당', isWage: true });
+        renderAll();
+      });
+
+      // Delegate dynamic list edits & removals
+      document.getElementById('bonus-list').addEventListener('input', (e) => {
+        const card = e.target.closest('[data-item-id]');
+        if (!card) return;
+        const item = state.bonuses.find((x) => x.id === card.dataset.itemId);
+        if (!item) return;
+        const field = e.target.dataset.field;
+        item[field] = field === 'amount' ? formatCurrencyInputLive(e.target) : e.target.value;
+        state.activePreset = 'custom';
+        renderResults(computeSimulation());
+      });
+      document.getElementById('bonus-list').addEventListener('change', (e) => {
+        if (e.target.type === 'date') renderAll();
+      });
+      document.getElementById('bonus-list').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-remove-bonus]');
+        if (!rm) return;
+        state.bonuses = state.bonuses.filter((x) => x.id !== rm.dataset.removeBonus);
+        state.activePreset = 'custom';
+        renderAll();
+      });
+
+      document.getElementById('leave-list').addEventListener('input', (e) => {
+        const card = e.target.closest('[data-item-id]');
+        if (!card) return;
+        const item = state.annualLeaves.find((x) => x.id === card.dataset.itemId);
+        if (!item) return;
+        const field = e.target.dataset.field;
+        item[field] = field === 'amount' ? formatCurrencyInputLive(e.target) : e.target.value;
+        state.activePreset = 'custom';
+        renderResults(computeSimulation());
+      });
+      document.getElementById('leave-list').addEventListener('change', (e) => {
+        if (e.target.tagName === 'SELECT') renderAll();
+      });
+      document.getElementById('leave-list').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-remove-leave]');
+        if (!rm) return;
+        state.annualLeaves = state.annualLeaves.filter((x) => x.id !== rm.dataset.removeLeave);
+        state.activePreset = 'custom';
+        renderAll();
+      });
+
+      document.getElementById('other-list').addEventListener('input', (e) => {
+        const card = e.target.closest('[data-item-id]');
+        if (!card) return;
+        const item = state.otherAllowances.find((x) => x.id === card.dataset.itemId);
+        if (!item) return;
+        const field = e.target.dataset.field;
+        if (field === 'isWage') item.isWage = e.target.checked;
+        else if (field === 'amount') item.amount = formatCurrencyInputLive(e.target);
+        else item[field] = e.target.value;
+        state.activePreset = 'custom';
+        renderResults(computeSimulation());
+      });
+      document.getElementById('other-list').addEventListener('change', (e) => {
+        if (e.target.type === 'date' || e.target.type === 'checkbox') renderAll();
+      });
+      document.getElementById('other-list').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-remove-other]');
+        if (!rm) return;
+        state.otherAllowances = state.otherAllowances.filter((x) => x.id !== rm.dataset.removeOther);
+        state.activePreset = 'custom';
+        renderAll();
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderTabs();
+        });
+      });
+
+      // Interactive Calendar toggle
+      document.getElementById('calendar-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cal-date]');
+        if (!btn) return;
+        const dStr = btn.dataset.calDate;
+        const wasActive = btn.dataset.calActive === 'true';
+        state.calendarOverrides[dStr] = !wasActive;
+        renderResults(computeSimulation());
+      });
+
+      document.getElementById('btn-reset-calendar').addEventListener('click', () => {
+        state.calendarOverrides = {};
+        renderResults(computeSimulation());
+      });
+
+      // Manual unit day override in table
+      document.getElementById('unit-table-body').addEventListener('change', (e) => {
+        if (!e.target.classList.contains('unit-day-input')) return;
+        const ym = e.target.dataset.unitYm;
+        state.unitDayOverrides[ym] = Math.max(0, Math.min(31, Number(e.target.value) || 0));
+        renderResults(computeSimulation());
+      });
+
+      // Manual base wage override in table
+      document.getElementById('wage-table-body').addEventListener('input', (e) => {
+        if (!e.target.classList.contains('wage-base-input')) return;
+        formatCurrencyInputLive(e.target);
+      });
+      document.getElementById('wage-table-body').addEventListener('change', (e) => {
+        if (!e.target.classList.contains('wage-base-input')) return;
+        const ym = e.target.dataset.wageYm;
+        state.wageOverrides[ym] = parseCommaNumber(e.target.value);
+        renderResults(computeSimulation());
+      });
+
+      document.getElementById('btn-reset-wages').addEventListener('click', () => {
+        state.wageOverrides = {};
+        renderResults(computeSimulation());
+      });
+
+      // Initialize with Case 1 from the blog
+      clonePreset('case1');
+    })();
+  </script>
+</body>
+</html>
