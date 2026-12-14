@@ -18,6 +18,8 @@ header p{margin:0;color:var(--ink-2);font-size:.9rem}
 header a{color:var(--blue);font-size:.85rem}
 .player{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .player video,.player img.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.player img.photo{object-fit:contain;background:#000;animation:kb 4s ease-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
 .hs{position:absolute;border:2px dashed transparent;border-radius:10px;background:transparent;padding:0;min-height:0;cursor:pointer}
 .hs span{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);white-space:nowrap;font-size:.7rem;font-weight:700;
   background:rgba(0,0,0,.65);color:#fff;padding:1px 6px;border-radius:6px;opacity:0;pointer-events:none}
@@ -69,7 +71,8 @@ button{font:inherit;border-radius:10px;border:1px solid var(--rule);background:v
   </header>
 
   <div class="player" id="player">
-    <video id="vid" playsinline muted preload="auto"></video>
+    <video id="vid" playsinline muted preload="auto" poster="video/poster.jpg"></video>
+    <img class="poster" id="still" alt="" style="display:none">
     <div class="prompt" id="prompt"></div>
     <!-- 클릭 영역: 위치는 영상 마지막 장면 기준(%) -->
     <button class="hs" id="hs-alarm" data-a="alarm"><span>발신기</span></button>
@@ -111,25 +114,30 @@ button{font:inherit;border-radius:10px;border:1px solid var(--rule);background:v
     </ul>
   </div>
 
-  <p class="note"><b>교육용 안내:</b> 영상은 AI(Google Gemini)로 만든 참고용 장면이며 실제 설비 모양·동작과 다를 수 있습니다. 이 페이지는 실제 소방 훈련이나 안전교육을 대신하지 않습니다. 사용 순서 근거와 출처는 <a href="./" style="color:var(--blue)">그림 버전</a> 하단에 있습니다. 위급할 때는 진화보다 대피와 119 신고가 먼저입니다.</p>
+  <p class="note"><b>초안 안내:</b> 지금은 비상벨·호스 단계만 영상이고, 밸브·방수 단계는 사진으로 대신합니다. 영상 속 인물도 AI가 만든 가상 인물입니다. 1인칭 시점으로 이어지는 영상으로 교체할 예정입니다.<br><b>교육용 안내:</b> 영상은 AI(Google Gemini)로 만든 참고용 장면이며 실제 설비 모양·동작과 다를 수 있습니다. 이 페이지는 실제 소방 훈련이나 안전교육을 대신하지 않습니다. 사용 순서 근거와 출처는 <a href="./" style="color:var(--blue)">그림 버전</a> 하단에 있습니다. 위급할 때는 진화보다 대피와 119 신고가 먼저입니다.</p>
 </div>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   // 장면: 영상 파일과 그 장면이 끝난 뒤 기다리는 행동
+  // 장면: 영상(src) 또는 아직 영상이 없는 단계의 사진(img)과, 끝난 뒤 기다리는 행동
   const SCENES = [
-    {src:'video/1-fire.mp4',  wait:'alarm', step:0, ask:'불이 났습니다. 가장 먼저 무엇을 할까요?'},
+    {src:'video/1-fire.mp4',  loop:true, wait:'alarm', step:0, ask:'불이 났습니다. 가장 먼저 무엇을 할까요?'},
     {src:'video/2-alarm.mp4', wait:'door',  step:1, ask:'경보가 울립니다. 다음은?'},
     {src:'video/3-hose.mp4',  wait:'valve', step:2, ask:'호스를 펼쳤습니다. 이제 물을 보내려면?'},
-    {src:'video/4-valve.mp4', wait:'base',  step:3, ask:'물이 찼습니다. 노즐을 어디에 겨눌까요?'},
-    {src:'video/5-spray.mp4', wait:null,    step:4, ask:''},
+    {img:'img/hydrant-4-valve.jpg', dur:3200, still:'video/3-end.jpg', wait:'base', step:3, ask:'물이 찼습니다. 노즐을 어디에 겨눌까요?'},
+    {img:'img/hydrant-5-spray.jpg', dur:3500, wait:null, step:4, ask:''},
   ];
-  // 클릭 영역 위치 (left, top, width, height: %), 장면별로 다르면 덮어씀
+  // 클릭 영역 위치 (left, top, width, height: %), 영상 마지막 장면 기준
+  const OFF=[-50,-50,1,1];
   const HS = {
-    alarm:[30,8,14,18], door:[26,28,22,52], valve:[28,30,12,18], base:[66,66,18,18], top:[66,38,18,26]
+    alarm:[19,21,11,12], door:[19,34,11,44], valve:OFF, base:[71,72,13,19], top:[71,52,13,20]
   };
-  const HS_BY_SCENE = {};
+  const HS_BY_SCENE = {
+    2:{alarm:[19,19,11,9], door:[30,36,10,38], valve:[20,36,10,13], base:[71,72,13,19], top:[71,56,13,16]},
+    3:{alarm:[19,19,11,9], door:[30,36,10,38], valve:[20,36,10,13], base:[71,72,13,19], top:[71,56,13,16]},
+  };
   const MSG = {
     noAlarm:['잠깐! 먼저 알리세요','발신기(비상벨)를 눌러 주변에 화재를 알리고 119 신고가 되도록 해야 합니다. 혼자 끄다 대피가 늦어지는 것이 가장 위험해요.'],
     noDoor:['함 문부터 여세요','소화전함 문을 열고 호스와 노즐을 꺼내야 합니다.'],
@@ -161,17 +169,33 @@ button{font:inherit;border-radius:10px;border:1px solid var(--rule);background:v
       li.classList.toggle('cur', i===cur && cur<4);
     });
   }
+  let imgTimer;
   function play(i){
-    scene=i; steps(); place(i);
+    scene=i; steps(); place(i); clearTimeout(imgTimer);
+    const S=SCENES[i], still=$('still');
     player.classList.remove('waiting'); $('dial').classList.remove('on');
-    vid.src=SCENES[i].src; vid.currentTime=0;
+    if(S.img){
+      vid.pause(); vid.style.visibility='hidden';
+      still.className='poster photo'; still.src=S.img; still.style.display='';
+      still.style.animation='none'; void still.offsetWidth; still.style.animation='';
+      imgTimer=setTimeout(()=>{
+        if(!S.wait) return finish();
+        if(S.still){ still.className='poster'; still.src=S.still; }
+        wait();
+      }, S.dur);
+      return;
+    }
+    still.style.display='none'; vid.style.visibility='';
+    vid.loop=!!S.loop; vid.src=S.src; vid.currentTime=0;
     vid.play().catch(()=>{});
+    if(S.loop) wait();
+  }
+  function wait(){
+    $('prompt').textContent=SCENES[scene].ask;
+    player.classList.add('waiting');
   }
   vid.addEventListener('ended',()=>{
-    const s=SCENES[scene];
-    if(!s.wait) return finish();
-    $('prompt').textContent=s.ask;
-    player.classList.add('waiting');
+    if(SCENES[scene].src && !SCENES[scene].loop){ if(!SCENES[scene].wait) return finish(); wait(); }
   });
   function wrong(key){
     mistakes++; $('meta').textContent='실수 '+mistakes+'회';
@@ -215,7 +239,7 @@ button{font:inherit;border-radius:10px;border:1px solid var(--rule);background:v
   $('resetBtn').addEventListener('click',()=>{ $('start').classList.add('off'); reset(); });
   $('replayBtn').addEventListener('click',()=>{ if(t0) play(scene); });
   $('hintBtn').addEventListener('click',e=>{ const on=document.body.classList.toggle('hint'); e.currentTarget.textContent=on?'힌트 끄기':'힌트 보기'; });
-  vid.src=SCENES[0].src; place(0); steps();
+  place(0); steps();
 })();
 </script>
 </body>
