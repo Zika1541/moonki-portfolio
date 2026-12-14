@@ -114,6 +114,19 @@
   .video video{display:block;width:100%;height:auto;background:#000}
   .video figcaption{padding:10px 14px;font-size:13.5px;color:#334155}
   .photo-note{margin:0 0 16px}
+  .viewbtns{position:absolute;right:12px;top:12px;display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+  .viewbtns button{font:inherit;font-size:13px;padding:7px 12px;border:0;background:#fff;cursor:pointer}
+  .viewbtns button.on{background:var(--ink);color:#fff}
+  .chartcard{margin-top:12px;padding:10px 12px}
+  .chartcard canvas{width:100%;height:190px;display:block}
+  .legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend2 i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+  details.model{margin-top:14px;padding:12px 16px;font-size:14px}
+  details.model summary{cursor:pointer;font-weight:700}
+  details.model li{margin:6px 0}
+  .hud{background:rgba(20,22,26,.78)!important;color:#f1f5f9;border-color:rgba(255,255,255,.12)!important;backdrop-filter:blur(4px)}
+  .hud .bar{background:rgba(255,255,255,.15)}
+  #stage{background:#1b1d21}
   .tblwrap{overflow-x:auto}
 </style>
 <script type="importmap">
@@ -152,61 +165,69 @@
   </div>
   <p class="note photo-note">위 두 사진은 Google Gemini로 만든 <b>AI 생성 이미지</b>입니다. 실제 촬영이 아니며, 프레임·디플렉터 모양 같은 세부는 실제 제품과 다를 수 있습니다. 구조는 아래 3D 모형을 기준으로 보세요.</p>
   <div class="grid-3d">
-    <div id="stage" class="card">
-      <div id="labels"></div>
-      <div class="hud">
-        <div class="row"><span>천장 공기온도</span><b id="tAir">20.0 ℃</b></div>
-        <div class="bar"><i id="barAir"></i></div>
-        <div class="row"><span>감열체 온도</span><b id="tEl">20.0 ℃</b></div>
-        <div class="bar"><i id="barEl"></i></div>
-        <div class="row"><span>표시온도</span><b id="tRate">68 ℃</b></div>
-        <div class="row"><span>경과(모형 시간)</span><b id="tSim">0 초</b></div>
+    <div>
+      <div id="stage" class="card">
+        <div id="labels"></div>
+        <div class="hud">
+          <div class="row"><span>화재 열방출률</span><b id="hQ">0 kW</b></div>
+          <div class="row"><span>헤드 위치 천장 기류</span><b id="hTg">20.0 ℃</b></div>
+          <div class="row"><span>기류 속도</span><b id="hU">0.00 m/s</b></div>
+          <div class="row"><span>감열체 온도</span><b id="hTe">20.0 ℃</b></div>
+          <div class="bar"><i id="barEl"></i></div>
+          <div class="row"><span>경과 시간</span><b id="hT">0분 00초</b></div>
+          <div class="row"><span>작동 시각</span><b id="hAct">—</b></div>
+          <div class="row"><span>방수량·분출속도</span><b id="hFlow">—</b></div>
+        </div>
+        <div class="viewbtns" id="viewBtns"><button data-v="close" class="on">헤드 클로즈업</button><button data-v="room">실내 전경</button></div>
+        <div class="hint">드래그 회전 · 휠 확대</div>
       </div>
-      <div class="hint">드래그로 회전 · 휠로 확대</div>
+      <div class="card chartcard">
+        <canvas id="chart"></canvas>
+        <div class="legend2"><span><i style="background:#f59e0b"></i>헤드 위치 천장 기류 온도</span><span><i style="background:#b91c1c"></i>감열체 온도</span><span><i style="background:#2563eb"></i>작동 시점</span></div>
+      </div>
     </div>
     <div class="card panel">
-      <div class="field">
-        <label>헤드 감열체</label>
-        <div class="seg" id="segType">
-          <button data-v="bulb" class="on">유리벌브형</button>
-          <button data-v="link">퓨지블링크형</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="selRate">표시온도</label>
-        <select id="selRate"></select>
-      </div>
-      <div class="field">
-        <label>반응 특성</label>
-        <div class="seg" id="segResp">
-          <button data-v="std" class="on">표준반응형</button>
-          <button data-v="fast">조기반응형</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="selGrow">화재 성장 속도</label>
-        <select id="selGrow">
-          <option value="slow">느림</option>
-          <option value="mid" selected>보통</option>
-          <option value="fast">빠름</option>
-        </select>
-      </div>
-      <div class="btns">
+      <div class="field"><label>헤드 감열체</label>
+        <div class="seg" id="segType"><button data-v="bulb" class="on">유리벌브형</button><button data-v="link">퓨지블링크형</button></div></div>
+      <div class="field"><label for="selRate">표시온도</label><select id="selRate"></select></div>
+      <div class="field"><label>반응 특성</label>
+        <div class="seg" id="segResp"><button data-v="std" class="on">표준반응 (RTI 135)</button><button data-v="fast">조기반응 (RTI 30)</button></div></div>
+      <div class="field"><label for="selGrow">화재 성장 속도 (t² 화재)</label>
+        <select id="selGrow"><option value="slow">느림 · 600초에 1,055kW</option><option value="medium" selected>보통 · 300초에 1,055kW</option><option value="fast">빠름 · 150초에 1,055kW</option><option value="ultra">초고속 · 75초에 1,055kW</option></select></div>
+      <div class="field"><label for="rngH">천장 높이: <span id="valH"></span></label><input type="range" id="rngH" min="2.4" max="8" step="0.1" value="3"></div>
+      <div class="field"><label for="rngR">화원과 헤드의 수평 거리: <span id="valR"></span></label><input type="range" id="rngR" min="0" max="4" step="0.1" value="1.5"></div>
+      <div class="field"><label for="rngP">헤드 방수압력: <span id="valP"></span></label><input type="range" id="rngP" min="0.1" max="1.2" step="0.05" value="0.1"></div>
+      <div class="field"><label for="selSpeed">열 전달 재생 배속</label>
+        <select id="selSpeed"><option value="1">×1 (실제 시간)</option><option value="10">×10</option><option value="30" selected>×30</option><option value="60">×60</option></select></div>
+      <label class="chk"><input type="checkbox" id="chkSlow"> 물·파편 슬로모션 (×1/8)</label>
+      <label class="chk"><input type="checkbox" id="chkLabel" checked> 부품 이름 표시</label>
+      <div class="btns" style="margin-top:12px">
         <button class="btn fire" id="btnFire">화재 시작</button>
         <button class="btn ghost" id="btnReset">초기화</button>
       </div>
-      <label class="chk"><input type="checkbox" id="chkLabel" checked> 부품 이름 표시</label>
-      <h3 style="margin-top:14px">진행 단계</h3>
+      <h3>진행 단계</h3>
       <ol class="steps" id="steps">
         <li>평상시: 감열체가 캡을 눌러 물을 막고 있음</li>
-        <li>화재로 천장 공기가 뜨거워지고, 감열체가 뒤따라 데워짐</li>
+        <li>화재 열기가 천장을 따라 흐르고(천장 제트), 감열체가 뒤따라 데워짐</li>
         <li id="stepBreak">감열체 온도가 표시온도에 이르면 유리벌브 파열</li>
         <li>캡이 빠지고 압력수가 쏟아져 디플렉터에 부딪혀 살수</li>
-        <li>살수로 천장 온도가 내려가고 화세가 억제됨</li>
+        <li>살수로 열방출률과 천장 온도가 내려감(화세 제어)</li>
       </ol>
-      <p class="note" style="margin-top:10px">감열체는 공기보다 늦게 데워집니다. 그래서 공기온도가 표시온도를 넘은 뒤에야 작동합니다. 조기반응형은 이 늦음이 작아 더 빨리 열립니다.</p>
     </div>
   </div>
+  <details class="card model">
+    <summary>이 모형이 계산하는 방식 (물리 모델과 한계)</summary>
+    <ul>
+      <li><b>화재 성장</b>: 열방출률 Q = αt². α는 느림 0.00293, 보통 0.01172, 빠름 0.0469, 초고속 0.1876 kW/s² (NFPA 72·SFPE의 t² 화재).</li>
+      <li><b>천장 기류</b>: Alpert(1972) 상관식으로 헤드 위치의 기류 온도와 속도를 계산합니다. r/H ≤ 0.18이면 ΔT = 16.9·Q<sup>2/3</sup>/H<sup>5/3</sup>, 그 밖은 ΔT = 5.38·(Q/r)<sup>2/3</sup>/H. 속도는 r/H ≤ 0.15이면 u = 0.96·(Q/H)<sup>1/3</sup>, 그 밖은 u = 0.195·Q<sup>1/3</sup>H<sup>1/2</sup>/r<sup>5/6</sup>.</li>
+      <li><b>감열체 가열</b>: RTI 모델 dT<sub>e</sub>/dt = √u/RTI·(T<sub>g</sub> − T<sub>e</sub>). 배관으로 빠지는 열(전도 계수 C)은 무시했습니다. 국내 기준에서 조기반응형은 RTI 50 이하입니다.</li>
+      <li><b>방수량</b>: Q = K√(10P), K = 80. 0.1 MPa에서 80 L/min으로 NFTC 103의 최소 방수 조건과 같습니다. 오리피스 지름은 11.1 mm로 가정해 분출 속도를 구했습니다.</li>
+      <li><b>물방울</b>: 지름 0.35~2.35 mm 물방울을 중력과 공기저항(종단속도 근사)으로 하나하나 계산합니다. 물·파편은 실제 시간으로 움직이고, 열 전달만 배속 재생합니다.</li>
+      <li><b>불꽃·연기</b>: 화염 높이는 Heskestad 식 L = 0.235·Q<sup>2/5</sup> − 1.02·D, 연기는 천장에 닿은 뒤 천장 제트 속도로 퍼집니다.</li>
+      <li><b>작동 후</b>: Evans(1993)의 살수 억제 근사식으로 열방출률이 지수적으로 줄어듭니다. 실제 진압 성능은 가연물·살수밀도·차폐에 따라 크게 달라집니다.</li>
+    </ul>
+    <p class="note">공학 계산(설계·성능위주설계)용 도구가 아닙니다. 실험으로 검증한 모형이 아니며, 상관식의 적용 범위를 벗어난 조건에서는 오차가 커집니다.</p>
+  </details>
 </section>
 
 <!-- 2. rating -->
@@ -245,7 +266,7 @@
   <p class="sub">방식은 밸브 뒤쪽 배관(2차측)에 평소 무엇이 차 있느냐, 그리고 밸브를 무엇이 여느냐로 갈립니다. 방식을 고르고 <b>작동 재생</b>을 눌러 보세요.</p>
   <div class="card sys">
     <div class="tabs" id="sysTabs"></div>
-    <svg id="sysSvg" viewBox="0 0 900 260" aria-label="스프링클러설비 계통도"></svg>
+    <svg id="sysSvg" viewBox="0 0 900 320" aria-label="스프링클러설비 계통도"></svg>
     <div class="legend">
       <span><i style="background:var(--water)"></i>가압수</span>
       <span><i style="background:#94a3b8"></i>압축공기</span>
@@ -261,27 +282,27 @@
 <!-- 4. detectors -->
 <section id="s4">
   <h2><span class="num">4</span>화재감지기는 무엇을 감지하나</h2>
-  <p class="sub">감지기는 크게 <b>열</b>을 보는 것과 <b>연기</b>를 보는 것으로 나뉩니다. 열감지기는 다시 온도가 <b>빠르게 오르는 것</b>을 보는 차동식, <b>정해진 온도</b>에 이르는 것을 보는 정온식, 둘을 합친 보상식으로 나뉩니다. 차동식 중에서 천장 넓은 범위를 하나의 감지기로 보는 것이 <b>분포형</b>(공기관식·열전대식·열반도체식), 한 지점을 보는 것이 <b>스포트형</b>입니다.</p>
+  <p class="sub">그림의 수치(압력 Pa, 열기전력 mV, 이온 전류 pA, 감광률 %/m)는 물리 관계식으로 계산한 값이고, 작동 기준선은 원리를 보여 주기 위한 <b>예시 설정값</b>입니다. 감지기는 크게 <b>열</b>을 보는 것과 <b>연기</b>를 보는 것으로 나뉩니다. 열감지기는 다시 온도가 <b>빠르게 오르는 것</b>을 보는 차동식, <b>정해진 온도</b>에 이르는 것을 보는 정온식, 둘을 합친 보상식으로 나뉩니다. 차동식 중에서 천장 넓은 범위를 하나의 감지기로 보는 것이 <b>분포형</b>(공기관식·열전대식·열반도체식), 한 지점을 보는 것이 <b>스포트형</b>입니다.</p>
 
   <div class="det-group">열감지기 · 차동식 분포형 <small>넓은 범위의 온도 상승을 감지</small></div>
   <div class="dets">
     <div class="card det" data-det="tube">
       <span class="tag">차동식 분포형</span><h4>공기관식</h4>
-      <svg viewBox="0 0 320 180"></svg>
+      <svg viewBox="0 0 360 212"></svg>
       <p>천장에 가는 구리 공기관을 둘러 칩니다. 한 구역이 빠르게 뜨거워지면 관 속 공기가 팽창해 검출부의 다이어프램을 밀어 올리고 접점이 닫힙니다.</p>
-      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">급격한 상승(화재 · 15℃/분)</option><option value="slow">완만한 상승(난방 · 1℃/분)</option></select><span class="state idle">대기</span></div>
     </div>
     <div class="card det" data-det="tc">
       <span class="tag">차동식 분포형</span><h4>열전대식</h4>
-      <svg viewBox="0 0 320 180"></svg>
+      <svg viewBox="0 0 360 212"></svg>
       <p>서로 다른 두 금속을 붙인 열전대를 천장에 직렬로 답니다. 접점이 데워지면 온도차에 따라 열기전력(제벡 효과)이 생기고, 검출부의 미터릴레이가 이를 읽어 접점을 닫습니다.</p>
-      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">급격한 상승(화재 · 15℃/분)</option><option value="slow">완만한 상승(난방 · 1℃/분)</option></select><span class="state idle">대기</span></div>
     </div>
     <div class="card det" data-det="semi">
       <span class="tag">차동식 분포형</span><h4>열반도체식</h4>
-      <svg viewBox="0 0 320 180"></svg>
+      <svg viewBox="0 0 360 212"></svg>
       <p>수열판에 붙인 열반도체 소자가 빠른 온도 상승을 받으면 열기전력을 냅니다. 열전대보다 기전력이 커서 감지부 하나로 더 넓은 면적을 맡을 수 있고, 검출부의 미터릴레이가 작동합니다.</p>
-      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">급격한 상승(화재 · 15℃/분)</option><option value="slow">완만한 상승(난방 · 1℃/분)</option></select><span class="state idle">대기</span></div>
     </div>
   </div>
 
@@ -289,17 +310,16 @@
   <div class="dets">
     <div class="card det" data-det="spot">
       <span class="tag">차동식 스포트형</span><h4>공기팽창식</h4>
-      <svg viewBox="0 0 320 180"></svg>
-      <p>감지기 안 작은 공기실의 공기가 팽창해 다이어프램을 밀어 접점을 닫습니다. 난방처럼 천천히 오르는 온도는 리크 구멍으로 공기가 빠져 작동하지 않습니다.</p>
-      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button>
-        <select class="mode"><option value="fast">급격한 상승(화재)</option><option value="slow">완만한 상승(난방)</option></select>
+      <svg viewBox="0 0 360 212"></svg>
+      <p>감지기 안 작은 공기실의 공기가 팽창해 다이어프램을 밀어 접점을 닫습니다. 난방처럼 천천히 오르는 온도는 리크 구멍으로 공기가 빠져 압력이 쌓이지 않으므로 작동하지 않습니다. 두 조건을 바꿔 비교해 보세요.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">급격한 상승(화재 · 15℃/분)</option><option value="slow">완만한 상승(난방 · 1℃/분)</option></select>
         <span class="state idle">대기</span></div>
     </div>
     <div class="card det" data-det="fixed">
       <span class="tag">정온식 스포트형</span><h4>바이메탈식</h4>
-      <svg viewBox="0 0 320 180"></svg>
-      <p>열팽창률이 다른 두 금속을 붙인 바이메탈이 정해진 온도(공칭작동온도, 그림에서는 예시로 70℃)에서 휘어 접점을 닫습니다. 오르는 속도와 상관없이 온도만 봅니다. 평소 온도 변화가 큰 주방·보일러실 등에 씁니다.</p>
-      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+      <svg viewBox="0 0 360 212"></svg>
+      <p>열팽창률이 다른 두 금속을 붙인 바이메탈이 정해진 온도(공칭작동온도, 그림은 예시로 70℃)에서 휘어 접점을 닫습니다. 오르는 속도와 상관없이 온도만 봅니다. 완만한 상승에서도 결국 작동한다는 점이 차동식과 다릅니다.</p>
+      <div class="ctl"><button class="btn">▶ 가열</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">급격한 상승(화재 · 15℃/분)</option><option value="slow">완만한 상승(난방 · 1℃/분)</option></select><span class="state idle">대기</span></div>
     </div>
   </div>
 
@@ -307,15 +327,15 @@
   <div class="dets">
     <div class="card det" data-det="ion">
       <span class="tag">이온화식 스포트형</span><h4>이온화식</h4>
-      <svg viewBox="0 0 320 180"></svg>
-      <p>미량의 방사선원이 감지실 공기를 이온화해 전극 사이에 작은 전류가 흐릅니다. 연기 입자가 들어와 이온에 달라붙으면 전류가 줄고, 이 감소를 감지해 경보합니다.</p>
-      <div class="ctl"><button class="btn">▶ 연기 유입</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+      <svg viewBox="0 0 360 212"></svg>
+      <p>미량의 방사선원이 감지실 공기를 이온화해 전극 사이에 수십 pA의 전류가 흐릅니다. 연기 입자가 이온에 달라붙으면 전류가 줄고, 이 감소로 경보합니다. 입자가 작은 불꽃 화재 연기에 더 민감합니다.</p>
+      <div class="ctl"><button class="btn">▶ 연기 유입</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">불꽃 화재 연기(작은 입자)</option><option value="slow">훈소 연기(큰 입자)</option></select><span class="state idle">대기</span></div>
     </div>
     <div class="card det" data-det="photo">
       <span class="tag">광전식 스포트형</span><h4>광전식(산란광)</h4>
-      <svg viewBox="0 0 320 180"></svg>
-      <p>어두운 감지실에서 발광부가 빛을 쏘지만 수광부는 빛길에서 비켜 있습니다. 연기가 들어오면 빛이 연기 입자에 흩어져(산란) 수광부에 닿고, 그 빛의 양으로 경보합니다.</p>
-      <div class="ctl"><button class="btn">▶ 연기 유입</button><button class="btn ghost">초기화</button><span class="state idle">대기</span></div>
+      <svg viewBox="0 0 360 212"></svg>
+      <p>미로 같은 차광벽으로 둘러싼 어두운 감지실에서 적외선 LED가 빛을 쏘지만 포토다이오드는 빛길에서 비켜 있습니다. 연기 입자가 빛을 흩뜨리면(산란) 포토다이오드에 닿습니다. 입자가 큰 훈소 연기에 더 민감합니다.</p>
+      <div class="ctl"><button class="btn">▶ 연기 유입</button><button class="btn ghost">초기화</button><select class="mode"><option value="fast">불꽃 화재 연기(작은 입자)</option><option value="slow">훈소 연기(큰 입자)</option></select><span class="state idle">대기</span></div>
     </div>
   </div>
 </section>
@@ -382,309 +402,8 @@
   </div>
 </footer>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/OrbitControls.js';
-
-/* ---------------- 1. 3D sprinkler head ---------------- */
-const BULB = [
-  {t:57, c:'#f97316', n:'주황'}, {t:68, c:'#dc2626', n:'빨강'}, {t:79, c:'#facc15', n:'노랑'},
-  {t:93, c:'#16a34a', n:'초록'}, {t:141,c:'#2563eb', n:'파랑'}, {t:182,c:'#a855f7', n:'자주'}
-];
-const LINK = [{t:72},{t:96},{t:139}];
-const stage = document.getElementById('stage');
-const labelsEl = document.getElementById('labels');
-const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-stage.prepend(renderer.domElement);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-camera.position.set(6.2, 0.2, 8.6);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0.2, -0.7, 0);
-controls.enableDamping = true;
-controls.minDistance = 2.5; controls.maxDistance = 14;
-controls.update();
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.6));
-const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(4,6,5); scene.add(dl);
-const dl2 = new THREE.DirectionalLight(0xffeedd, 0.8); dl2.position.set(-5,-2,-3); scene.add(dl2);
-const fireLight = new THREE.PointLight(0xff7a1a, 0, 12); fireLight.position.set(1.4,-3.2,0.6); scene.add(fireLight);
-
-const brass = new THREE.MeshStandardMaterial({color:0xc8a24a, metalness:.85, roughness:.32});
-const steel = new THREE.MeshStandardMaterial({color:0x9aa3ad, metalness:.7, roughness:.4});
-const white = new THREE.MeshStandardMaterial({color:0xf3f4f6, metalness:.1, roughness:.6});
-
-// ceiling + pipe
-const ceil = new THREE.Mesh(new THREE.BoxGeometry(9,0.12,7), new THREE.MeshStandardMaterial({color:0xdfe3e8, roughness:.9}));
-ceil.position.y = 2.66; scene.add(ceil);
-const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1.2,32), steel); pipe.position.y = 3.2; scene.add(pipe);
-const esc = new THREE.Mesh(new THREE.CylinderGeometry(0.78,0.82,0.05,48), white); esc.position.y = 2.58; scene.add(esc);
-// floor
-const floor = new THREE.Mesh(new THREE.CircleGeometry(6,48), new THREE.MeshStandardMaterial({color:0xd6d9de, roughness:1}));
-floor.rotation.x = -Math.PI/2; floor.position.y = -3.6; scene.add(floor);
-
-const head = new THREE.Group(); scene.add(head);
-const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.62,32), brass); body.position.y = 2.24; head.add(body);
-const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.46,0.22,6), brass); nut.position.y = 1.86; head.add(nut);
-const orifice = new THREE.Mesh(new THREE.TorusGeometry(0.17,0.04,12,32), brass); orifice.rotation.x = Math.PI/2; orifice.position.y = 1.74; head.add(orifice);
-// frame arms
-function arm(sx){
-  const c = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.36*sx,1.78,0), new THREE.Vector3(0.56*sx,1.2,0),
-    new THREE.Vector3(0.48*sx,0.45,0), new THREE.Vector3(0.14*sx,0.0,0)]);
-  return new THREE.Mesh(new THREE.TubeGeometry(c,40,0.065,12,false), brass);
-}
-head.add(arm(1), arm(-1));
-const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.2,24), brass); hub.position.y = -0.04; head.add(hub);
-// deflector
-const defShape = new THREE.Shape(); const N=16;
-for(let i=0;i<N;i++){
-  const a0=i/N*Math.PI*2, a1=(i+0.62)/N*Math.PI*2, a2=(i+1)/N*Math.PI*2;
-  const p=(r,a)=>[r*Math.cos(a), r*Math.sin(a)];
-  const pts=[p(0.76,a0),p(0.76,a1),p(0.5,a1),p(0.5,a2)];
-  pts.forEach(([x,y],k)=> (i===0&&k===0)? defShape.moveTo(x,y) : defShape.lineTo(x,y));
-}
-const deflector = new THREE.Mesh(new THREE.ExtrudeGeometry(defShape,{depth:0.035,bevelEnabled:false}), brass);
-deflector.rotation.x = Math.PI/2; deflector.position.y = -0.14; head.add(deflector);
-// cap
-const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.07,24), new THREE.MeshStandardMaterial({color:0xb7bec7, metalness:.6, roughness:.35}));
-cap.position.y = 1.69; head.add(cap);
-
-// glass bulb
-const bulbProfile = [[0.001,0],[0.035,0.02],[0.05,0.12],[0.1,0.26],[0.125,0.42],[0.125,1.2],[0.1,1.38],[0.05,1.52],[0.035,1.6],[0.001,1.62]].map(([r,y])=>new THREE.Vector2(r,y));
-const bulb = new THREE.Group(); bulb.position.y = 0.06; head.add(bulb);
-const glass = new THREE.Mesh(new THREE.LatheGeometry(bulbProfile,40),
-  new THREE.MeshStandardMaterial({color:0xeaf3ff, roughness:.05, metalness:.1, transparent:true, opacity:.28, depthWrite:false}));
-const liqMat = new THREE.MeshStandardMaterial({color:0xdc2626, transparent:true, opacity:.85, roughness:.2});
-const liquid = new THREE.Mesh(new THREE.LatheGeometry(bulbProfile.map(v=>new THREE.Vector2(v.x*0.78, v.y*0.96+0.03)),40), liqMat);
-const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.075,20,16), new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.9, roughness:.1}));
-bubble.position.y = 1.3;
-glass.renderOrder=2; bulb.add(liquid, bubble, glass);
-
-// fusible link variant: two struts + soldered link plates
-const linkGrp = new THREE.Group(); head.add(linkGrp);
-const strutMat = new THREE.MeshStandardMaterial({color:0x8b949e, metalness:.7, roughness:.35});
-const strutA = new THREE.Mesh(new THREE.BoxGeometry(0.06,1.66,0.12), strutMat); strutA.position.set(-0.1,0.86,0); strutA.rotation.z = -0.1;
-const strutB = new THREE.Mesh(new THREE.BoxGeometry(0.06,1.1,0.12), strutMat); strutB.position.set(0.12,1.15,0); strutB.rotation.z = 0.12;
-const plateMat = new THREE.MeshStandardMaterial({color:0x6b7280, metalness:.6, roughness:.4});
-const plateA = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.02), plateMat); plateA.position.set(0.3,0.55,0.08);
-const plateB = new THREE.Mesh(new THREE.BoxGeometry(0.34,0.3,0.02), plateMat); plateB.position.set(0.3,0.55,0.1);
-const solder = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.26,0.02), new THREE.MeshStandardMaterial({color:0xd1d5db, metalness:.9, roughness:.25})); solder.position.set(0.3,0.55,0.09);
-linkGrp.add(strutA,strutB,plateA,plateB,solder);
-
-// fire
-const fire = new THREE.Group(); fire.position.set(1.4,-3.6,0.6); scene.add(fire);
-const flames=[]; const FIRE_K=1.7;
-for(let i=0;i<7;i++){
-  const m = new THREE.Mesh(new THREE.ConeGeometry(0.22+Math.random()*0.12, 0.9+Math.random()*0.6, 12, 1, true),
-    new THREE.MeshBasicMaterial({color: i%2?0xff9a1f:0xff5a1f, transparent:true, opacity:.75, side:THREE.DoubleSide, depthWrite:false}));
-  m.position.set((Math.random()-0.5)*0.6, 0.45, (Math.random()-0.5)*0.6); m.userData.ph=Math.random()*6; fire.add(m); flames.push(m);
-}
-fire.scale.setScalar(0.001);
-
-// heat haze particles
-const HEAT=160, heatGeo=new THREE.BufferGeometry(), heatPos=new Float32Array(HEAT*3);
-for(let i=0;i<HEAT;i++){ heatPos[i*3]=fire.position.x+(Math.random()-0.5); heatPos[i*3+1]=-3.6+Math.random()*6; heatPos[i*3+2]=fire.position.z+(Math.random()-0.5); }
-heatGeo.setAttribute('position', new THREE.BufferAttribute(heatPos,3));
-const heatMat = new THREE.PointsMaterial({color:0xff8a3d, size:0.04, transparent:true, opacity:0, depthWrite:false});
-const heatPts=new THREE.Points(heatGeo, heatMat); heatPts.frustumCulled=false; scene.add(heatPts);
-
-// water particles
-const W=2600, wGeo=new THREE.BufferGeometry(), wPos=new Float32Array(W*3), wVel=new Float32Array(W*3), wAlive=new Uint8Array(W);
-for(let i=0;i<W;i++){ wPos[i*3+1]=-99; }
-wGeo.setAttribute('position', new THREE.BufferAttribute(wPos,3));
-const water = new THREE.Points(wGeo, new THREE.PointsMaterial({color:0x1d6ff2, size:0.075, transparent:true, opacity:.85, depthWrite:false}));
-water.frustumCulled=false; scene.add(water);
-
-// shards
-const shards=[]; const shardGeo = new THREE.TetrahedronGeometry(0.05);
-function spawnShards(color){
-  for(let i=0;i<46;i++){
-    const glassy = i%3!==0;
-    const m = new THREE.Mesh(shardGeo, new THREE.MeshStandardMaterial({color: glassy?0xe5f0ff:color, transparent:true, opacity:glassy?.7:.9, roughness:.1}));
-    m.position.set((Math.random()-0.5)*0.2, 0.1+Math.random()*1.55, (Math.random()-0.5)*0.2);
-    m.userData.v = new THREE.Vector3((Math.random()-0.5)*3, Math.random()*1.2, (Math.random()-0.5)*3);
-    m.userData.r = new THREE.Vector3(Math.random()*8,Math.random()*8,Math.random()*8);
-    scene.add(m); shards.push(m);
-  }
-}
-const linkParts=[strutA,strutB,plateA,plateB,solder];
-
-// labels
-const LABELS = [
-  {t:'배관(압력수)', p:[0.3,3.0,0]},
-  {t:'오리피스(물 나오는 구멍)', p:[0.42,1.8,0]},
-  {t:'캡(물길 마개)', p:[-0.15,1.66,0], dyn:'cap', left:true},
-  {t:'유리벌브(감열체)', p:[0.13,0.9,0], dyn:'el'},
-  {t:'프레임', p:[-0.56,1.2,0], left:true},
-  {t:'디플렉터(반사판)', p:[0.76,-0.14,0]},
-];
-LABELS.forEach(l=>{ const d=document.createElement('div'); d.className='lbl'; d.textContent=l.t; labelsEl.appendChild(d); l.el=d; });
-
-// state
-const ui = {
-  type:'bulb', rate:68, resp:'std', grow:'mid', labels:true
-};
-const S = { running:false, t:0, tAir:20, tEl:20, broken:false, tBreak:0, water:false, capV:0, capOn:true };
-const selRate = document.getElementById('selRate');
-function fillRates(){
-  const list = ui.type==='bulb'?BULB:LINK;
-  selRate.innerHTML = list.map(r=>`<option value="${r.t}">${r.t} ℃${r.n?` (${r.n})`:''}</option>`).join('');
-  if(!list.some(r=>r.t===ui.rate)) ui.rate = list[ui.type==='bulb'?1:0].t;
-  selRate.value = ui.rate;
-}
-function applyLook(){
-  const b = BULB.find(x=>x.t===ui.rate);
-  if(b) liqMat.color.set(b.c);
-  bulb.visible = ui.type==='bulb' && !S.broken;
-  linkGrp.visible = ui.type==='link';
-  document.getElementById('tRate').textContent = ui.rate+' ℃';
-  document.getElementById('stepBreak').textContent = ui.type==='bulb'
-    ? '감열체 온도가 표시온도에 이르면 벌브 속 액체가 팽창해 유리가 파열'
-    : '감열체 온도가 표시온도에 이르면 링크의 땜납(가용합금)이 녹아 분리';
-  LABELS[3].t = ui.type==='bulb'?'유리벌브(감열체)':'퓨지블링크(감열체)'; LABELS[3].el.textContent = LABELS[3].t;
-}
-function reset(){
-  Object.assign(S,{running:false,t:0,tAir:20,tEl:20,broken:false,tBreak:0,water:false,capV:0,capOn:true});
-  shards.forEach(s=>scene.remove(s)); shards.length=0;
-  cap.position.set(0,1.69,0); cap.rotation.set(0,0,0); cap.visible=true;
-  linkGrp.position.set(0,0,0); linkGrp.rotation.set(0,0,0);
-  linkParts.forEach(p=>{p.userData.v=null;});
-  strutA.position.set(-0.1,0.86,0); strutA.rotation.set(0,0,-0.1);
-  strutB.position.set(0.12,1.15,0); strutB.rotation.set(0,0,0.12);
-  plateA.position.set(0.3,0.55,0.08); plateA.rotation.set(0,0,0);
-  plateB.position.set(0.3,0.55,0.1); plateB.rotation.set(0,0,0);
-  solder.position.set(0.3,0.55,0.09); solder.visible=true; solder.material.color.set(0xd1d5db);
-  for(let i=0;i<W;i++){ wAlive[i]=0; wPos[i*3+1]=-99; }
-  wGeo.attributes.position.needsUpdate = true;
-  bubble.scale.setScalar(1); fire.scale.setScalar(0.001);
-  document.getElementById('btnFire').disabled=false;
-  applyLook(); setStep(0);
-}
-function setStep(k){
-  [...document.querySelectorAll('#steps li')].forEach((li,i)=>{ li.className = i<k?'done':(i===k?'now':''); });
-}
-document.querySelectorAll('#segType button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#segType button').forEach(x=>x.classList.toggle('on',x===b));
-  ui.type=b.dataset.v; fillRates(); reset();
-});
-document.querySelectorAll('#segResp button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('#segResp button').forEach(x=>x.classList.toggle('on',x===b)); ui.resp=b.dataset.v;
-});
-selRate.onchange=()=>{ ui.rate=+selRate.value; reset(); };
-document.getElementById('selGrow').onchange=e=>ui.grow=e.target.value;
-document.getElementById('chkLabel').onchange=e=>{ ui.labels=e.target.checked; labelsEl.style.display=ui.labels?'':'none'; };
-document.getElementById('btnFire').onclick=()=>{ if(S.broken) return; S.running=true; document.getElementById('btnFire').disabled=true; setStep(1); };
-document.getElementById('btnReset').onclick=reset;
-fillRates(); reset();
-
-function resize(){
-  const w=stage.clientWidth, h=stage.clientHeight;
-  renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize); resize();
-
-const v3 = new THREE.Vector3();
-function emitWater(n){
-  for(let k=0;k<n;k++){
-    const i = (emitWater.idx = ((emitWater.idx||0)+1)%W);
-    wAlive[i]=1;
-    const a=Math.random()*Math.PI*2, r=Math.random()*0.08;
-    wPos[i*3]=Math.cos(a)*r; wPos[i*3+1]=1.66; wPos[i*3+2]=Math.sin(a)*r;
-    wVel[i*3]=0; wVel[i*3+1]=-7-Math.random(); wVel[i*3+2]=0;
-  }
-}
-const clock = new THREE.Clock();
-function tick(){
-  const dt = Math.min(clock.getDelta(), 0.05);
-  const ts = dt*6; // model seconds per real second
-  if(S.running){
-    S.t += ts;
-    const tau = {slow:90, mid:45, fast:22}[ui.grow];
-    const peak = 20 + 320*(1-Math.exp(-S.t/tau));
-    let target = peak;
-    if(S.water){ const k=Math.min(1,(S.t-S.tBreak)/25); target = peak*(1-k) + 45*k; }
-    S.tAir += (target - S.tAir)*Math.min(1, ts/3);
-    const tauEl = ui.resp==='fast'? 4 : 14;
-    S.tEl += (S.tAir - S.tEl)*Math.min(1, ts/tauEl);
-    if(!S.broken && S.tEl >= ui.rate){
-      S.broken=true; S.tBreak=S.t; setStep(2);
-      if(ui.type==='bulb'){ bulb.visible=false; spawnShards(liqMat.color.getHex()); }
-      else { solder.visible=false; linkParts.forEach(p=>{ p.userData.v=new THREE.Vector3((Math.random()-0.2)*2.4, Math.random()*1.2, (Math.random()-0.5)*2); p.userData.r=new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5);}); }
-    }
-    if(S.broken && !S.water && S.t-S.tBreak>1.2){ S.water=true; setStep(3); }
-    if(S.water && S.t-S.tBreak>24){ setStep(4); document.querySelector('#steps li:last-child').className='done'; }
-    // fire size
-    const grow = Math.min(1, S.t/(tau*0.6));
-    let fs = 0.25+grow*0.95;
-    if(S.water) fs *= Math.max(0.25, 1-(S.t-S.tBreak)/30);
-    fire.scale.setScalar(fs*FIRE_K);
-  }
-  // visuals
-  const tNow = performance.now()/1000;
-  flames.forEach(m=>{ m.scale.y = 0.8+0.35*Math.sin(tNow*9+m.userData.ph); m.rotation.y += dt*2; });
-  fireLight.intensity = fire.scale.x>0.01 ? 14*fire.scale.x*(0.85+0.15*Math.sin(tNow*17)) : 0;
-  heatMat.opacity = Math.min(0.6, Math.max(0,(S.tAir-25)/150));
-  for(let i=0;i<HEAT;i++){ heatPos[i*3+1]+=dt*(1.5+ (i%5)*0.3); if(heatPos[i*3+1]>2.5){ heatPos[i*3+1]=-3.3; heatPos[i*3]=fire.position.x+(Math.random()-0.5)*0.8; heatPos[i*3+2]=fire.position.z+(Math.random()-0.5)*0.8; } heatPos[i*3]+= (0-heatPos[i*3])*dt*0.12*(heatPos[i*3+1]>0?1:0); }
-  heatGeo.attributes.position.needsUpdate=true;
-  // bubble shrink / solder soften
-  const prog = Math.max(0, Math.min(1, (S.tEl-20)/(ui.rate-20)));
-  bubble.scale.setScalar(Math.max(0.02, Math.cbrt(1-prog)));
-  if(ui.type==='link' && !S.broken) solder.material.color.lerpColors(new THREE.Color(0xd1d5db), new THREE.Color(0xf59e0b), prog*prog);
-  // shards
-  for(const s of shards){ s.userData.v.y -= 9.8*dt; s.position.addScaledVector(s.userData.v, dt); s.rotation.x+=s.userData.r.x*dt; s.rotation.y+=s.userData.r.y*dt; if(s.position.y< -3.55){ s.position.y=-3.55; s.userData.v.set(0,0,0); s.userData.r.set(0,0,0);} }
-  if(ui.type==='link' && S.broken){ for(const p of linkParts){ const v=p.userData.v; if(!v) continue; v.y-=9.8*dt; p.position.addScaledVector(v,dt); p.rotation.x+=p.userData.r.x*dt; p.rotation.z+=p.userData.r.z*dt; if(p.position.y<-3.55){p.position.y=-3.55; v.set(0,0,0); p.userData.r.set(0,0,0);} } }
-  // cap falls
-  if(S.broken){ S.capV -= 9.8*dt; cap.position.y += S.capV*dt; cap.position.x += dt*0.4; cap.rotation.z += dt*4; if(cap.position.y<-3.55){ cap.position.y=-3.55; S.capV=0; } }
-  // water
-  if(S.water){
-    emitWater(Math.floor(dt*1600));
-    for(let i=0;i<W;i++){
-      if(!wAlive[i]) continue;
-      const j=i*3; let x=wPos[j], y=wPos[j+1], z=wPos[j+2];
-      const prevY=y;
-      wVel[j+1] -= 9.8*dt;
-      x+=wVel[j]*dt; y+=wVel[j+1]*dt; z+=wVel[j+2]*dt;
-      if(prevY>-0.12 && y<=-0.12 && Math.hypot(x,z)<0.78){
-        const a=Math.random()*Math.PI*2, sp=1.8+Math.random()*2.6;
-        const slot = ((a/(Math.PI*2))*16)%1 > 0.62 && Math.random()<0.5;
-        wVel[j]=Math.cos(a)*sp; wVel[j+2]=Math.sin(a)*sp; wVel[j+1]= slot? -2.5 : (Math.random()*0.8-0.2);
-        y=-0.12;
-      }
-      if(y<-3.58){ wAlive[i]=0; y=-99; }
-      wPos[j]=x; wPos[j+1]=y; wPos[j+2]=z;
-    }
-    wGeo.attributes.position.needsUpdate=true;
-  }
-  // HUD
-  document.getElementById('tAir').textContent = S.tAir.toFixed(1)+' ℃';
-  document.getElementById('tEl').textContent = S.tEl.toFixed(1)+' ℃';
-  document.getElementById('tSim').textContent = Math.round(S.t)+' 초';
-  document.getElementById('barAir').style.width = Math.min(100,(S.tAir-20)/(Math.max(ui.rate*1.6,120)-20)*100)+'%';
-  document.getElementById('barEl').style.width = (prog*100)+'%';
-  // labels
-  if(ui.labels){
-    const w=stage.clientWidth, h=stage.clientHeight;
-    for(const l of LABELS){
-      let p = l.p;
-      let show = true;
-      if(l.dyn==='cap'){ show = !S.broken || cap.position.y>-3.5; p=[cap.position.x-0.15, cap.position.y, 0]; }
-      if(l.dyn==='el'){ show = !S.broken; }
-      v3.set(p[0],p[1],p[2]).project(camera);
-      l.el.style.display = show && v3.z<1 ? '' : 'none';
-      l.el.style.left = ((v3.x+1)/2*w)+'px'; l.el.style.top = ((1-v3.y)/2*h)+'px';
-      if(l.left) l.el.classList.add('left');
-    }
-  }
-  controls.update();
-  renderer.render(scene,camera);
-  requestAnimationFrame(tick);
-}
-tick();
-// expose for checks
-window.__sprinkler = S;
-</script>
+<script type="module" src="sprinkler3d.js"></script>
+<script src="detectors.js" defer></script>
 
 <script>
 /* ---------------- 2. rating picker ---------------- */
@@ -732,7 +451,7 @@ window.__sprinkler = S;
   const keys=Object.keys(SYS); let cur='wet', t=0, playing=false, last=0;
   const svg=document.getElementById('sysSvg'), tabs=document.getElementById('sysTabs'), info=document.getElementById('sysInfo'), log=document.getElementById('sysLog');
   tabs.innerHTML=keys.map(k=>`<button data-k="${k}">${SYS[k].name}</button>`).join('');
-  tabs.onclick=e=>{const k=e.target.dataset.k; if(!k)return; cur=k; t=0; playing=false; sel();};
+  tabs.onclick=e=>{const k=e.target.dataset.k; if(!k)return; cur=k; t=0; playing=false; G.g1=.7; G.g2=targets(SYS[k],state()).g2; sel();};
   function sel(){
     [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k===cur));
     const s=SYS[cur];
@@ -746,155 +465,76 @@ window.__sprinkler = S;
     st.fillP = fillStart===null?0:Math.min(1,(t-fillStart)/1.4);
     return st;
   }
+  const G={g1:.7,g2:.7};
+  function targets(s,st){
+    const sp=st.spray.length>0;
+    let g1=sp?.55:.7, g2;
+    if(s.p2==='water') g2=sp?.5:.7;
+    else if(s.p2==='air') g2=st.fillP>0?(sp?.5:.2+.3*st.fillP):(st.airOut?.12:.28);
+    else if(s.p2==='neg') g2=st.fillP>0?(sp?.5:.6*st.fillP):-.06;
+    else g2=st.fillP>0?(sp?.5:.6*st.fillP):(cur==='pre'?.03:0);
+    return {g1,g2};
+  }
+  function gauge(x,y,v,label){
+    const a=-120+ (v+.1)/1.1*240, r=17, P=(ang,rr)=>[x+Math.sin(ang*Math.PI/180)*rr, y-Math.cos(ang*Math.PI/180)*rr];
+    let o=`<line x1="${x}" y1="${y+17}" x2="${x}" y2="${y+30}" stroke="#6b7280" stroke-width="4"/><circle cx="${x}" cy="${y}" r="21" fill="url(#gBezel)"/><circle cx="${x}" cy="${y}" r="17.5" fill="#fff"/>`;
+    for(let i=0;i<=11;i++){ const g=-120+i/11*240; const [a1,b1]=P(g,17), [a2,b2]=P(g,i%5===1?12:14.5); o+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="${i===0?'#dc2626':'#475569'}" stroke-width="${i%5===1?1.4:.8}"/>`; }
+    const [nx,ny]=P(a,14); o+=`<line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="#111827" stroke-width="1.6"/><circle cx="${x}" cy="${y}" r="2" fill="#111827"/>`;
+    o+=`<text x="${x}" y="${y-26}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${v>=0?'':'−'}${Math.abs(v).toFixed(2)} MPa</text><text x="${x}" y="${y+42}" text-anchor="middle" font-size="10.5" fill="#475569">${label}</text>`;
+    return o;
+  }
+  function pipe(d,col,w=14,dash){ return `<path d="${d}" fill="none" stroke="#475569" stroke-width="${w+4}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" ${dash?'stroke-dasharray="10 5"':''}/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linejoin="round" transform="translate(0,-3)"/>`; }
   function draw(){
     const s=SYS[cur], st=state();
-    const x0=170, xv=330, x1=860, y=70;
-    const hx=[430,540,650,760];
-    let p2col = C[s.p2];
-    let o='';
-    o+=`<line x1="0" y1="30" x2="900" y2="30" stroke="#cbd5e1" stroke-width="3"/><text x="890" y="22" text-anchor="end" font-size="12" fill="#64748b">천장</text>`;
-    // pump & tank
-    o+=`<rect x="20" y="150" width="90" height="70" rx="8" fill="${st.pump?'#fee2e2':'#f1f5f9'}" stroke="#64748b"/><text x="65" y="182" text-anchor="middle" font-size="13" font-weight="700">가압송수</text><text x="65" y="200" text-anchor="middle" font-size="12" fill="#475569">${st.pump?'펌프 기동':'대기'}</text>`;
-    o+=`<path d="M110 185 H140 V${y} H${xv-22}" fill="none" stroke="${C.water}" stroke-width="12" stroke-linejoin="round"/>`;
-    // 2nd side pipe base
-    let p2 = p2col;
-    if(s.p2==='air' && st.airOut) p2='#cbd5e1';
-    o+=`<path d="M${xv+22} ${y} H${x1}" stroke="${p2}" stroke-width="12" fill="none" ${s.p2==='neg'?'stroke-dasharray="10 4"':''}/>`;
-    if(s.p2==='atm') o+=`<path d="M${xv+22} ${y} H${x1}" stroke="#cbd5e1" stroke-width="12" fill="none" stroke-opacity=".6"/>`;
-    if(st.fillP>0){ const xe=xv+22+(x1-xv-22)*st.fillP; o+=`<path d="M${xv+22} ${y} H${xe}" stroke="${C.water}" stroke-width="12" fill="none"/>`; }
-    // drops to heads
+    const tg=targets(s,st); G.g1+=(tg.g1-G.g1)*.08; G.g2+=(tg.g2-G.g2)*.08;
+    const xv=330, x1=870, y=86, hx=[490,600,710,820];
+    const airCol=st.airOut?'#cbd5e1':'#94a3b8';
+    let p2col = s.p2==='water'?C.water : s.p2==='air'?airCol : s.p2==='neg'?C.neg : '#e5e7eb';
+    let o=`<defs><linearGradient id="gBezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e5e7eb"/><stop offset="1" stop-color="#6b7280"/></linearGradient>
+      <linearGradient id="gIron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".5" stop-color="#b91c1c"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient>
+      <linearGradient id="gBrass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a28"/><stop offset=".5" stop-color="#e2c070"/><stop offset="1" stop-color="#8a6a28"/></linearGradient>
+      <linearGradient id="gSlab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa0a6"/><stop offset="1" stop-color="#d1d5db"/></linearGradient>
+      <linearGradient id="gMotor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>`;
+    o+=`<rect x="0" y="0" width="900" height="34" fill="url(#gSlab)"/><text x="890" y="24" text-anchor="end" font-size="12" fill="#334155">천장 슬래브</text>`;
+    // 펌프·모터
+    o+=`<rect x="14" y="222" width="122" height="10" rx="2" fill="#9ca3af"/><rect x="20" y="186" width="58" height="36" rx="6" fill="url(#gMotor)"/>${[0,1,2,3,4].map(i=>`<line x1="${26+i*11}" y1="190" x2="${26+i*11}" y2="218" stroke="#1e40af" stroke-width="2"/>`).join('')}`;
+    o+=`<circle cx="104" cy="202" r="20" fill="url(#gIron)" stroke="#7f1d1d"/><circle cx="104" cy="202" r="6" fill="#450a0a"/>`;
+    o+=`<text x="76" y="250" text-anchor="middle" font-size="12" font-weight="700">가압송수장치(펌프)</text><text x="76" y="264" text-anchor="middle" font-size="11" fill="${st.pump?'#dc2626':'#64748b'}">${st.pump?'기동 · 방수 중':'대기(압력 유지)'}</text>`;
+    // 1차측
+    o+=pipe(`M124 202 H160 V${y} H${xv-26}`, C.water);
+    // 2차측
+    o+=pipe(`M${xv+26} ${y} H${x1}`, p2col, 14, s.p2==='neg');
+    if(st.fillP>0){ const xe=xv+26+(x1-xv-26)*st.fillP; o+=`<path d="M${xv+26} ${y} H${xe}" stroke="${C.water}" stroke-width="14" fill="none"/>`; }
+    // 헤드
     hx.forEach((x,i)=>{
-      const waterReached = st.fillP>0 && (xv+22+(x1-xv-22)*st.fillP)>=x;
-      const base = (s.p2==='water'||s.p2==='neg')? (s.p2==='neg'&&!waterReached?C.neg:C.water) : (waterReached?C.water:(s.p2==='air'&&!st.airOut?C.air:'#e5e7eb'));
-      o+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+34}" stroke="${base}" stroke-width="8"/>`;
+      const reached = st.fillP>0 && (xv+26+(x1-xv-26)*st.fillP)>=x;
+      const col = (s.p2==='water')?C.water : reached?C.water : (s.p2==='neg'?C.neg : s.p2==='air'?airCol : '#e5e7eb');
+      o+=pipe(`M${x} ${y} V${y+30}`, col, 7);
       const open = s.heads==='개방형' || st.open.includes(i);
-      o+=`<path d="M${x-12} ${y+34} h24 l-5 14 h-14 z" fill="#c8a24a" stroke="#8a6d1f"/>`;
-      if(!open) o+=`<rect x="${x-4}" y="${y+47}" width="8" height="14" rx="3" fill="#dc2626"/>`;
-      o+=`<line x1="${x-16}" y1="${y+64}" x2="${x+16}" y2="${y+64}" stroke="#8a6d1f" stroke-width="3"/>`;
-      if(st.spray.includes(i)){
-        for(let k=-3;k<=3;k++){ const a=k*0.32; o+=`<line class="spray" x1="${x}" y1="${y+66}" x2="${x+Math.sin(a)*60}" y2="${y+66+Math.cos(a)*90}" stroke="${C.water}" stroke-width="2.5" stroke-dasharray="4 7" stroke-dashoffset="${-(t*40)%11}"/>`; }
-      }
-      if(s.p2==='air' && st.airOut && i===1 && !st.spray.includes(i)){ o+=`<text x="${x+16}" y="${y+60}" font-size="12" fill="#64748b">공기 배출</text>`; }
+      o+=`<rect x="${x-8}" y="${y+30}" width="16" height="7" fill="url(#gBrass)"/><path d="M${x-7} ${y+37} L${x-4} ${y+60} M${x+7} ${y+37} L${x+4} ${y+60}" stroke="url(#gBrass)" stroke-width="3"/>`;
+      if(!open) o+=`<rect x="${x-2.5}" y="${y+39}" width="5" height="17" rx="2.5" fill="#dc2626" stroke="#7f1d1d" stroke-width=".6"/>`;
+      o+=`<rect x="${x-15}" y="${y+60}" width="30" height="3" rx="1" fill="url(#gBrass)"/>`;
+      if(st.spray.includes(i)){ for(let k=-5;k<=5;k++){ const a=k*.27; o+=`<line x1="${x}" y1="${y+64}" x2="${x+Math.sin(a)*70}" y2="${y+64+Math.cos(a)*110}" stroke="${C.water}" stroke-opacity=".75" stroke-width="2" stroke-dasharray="3 6" stroke-dashoffset="${-(t*60)%9}"/>`; } }
+      if(s.p2==='air' && st.airOut && i===1 && !st.spray.includes(i)) o+=`<text x="${x+18}" y="${y+56}" font-size="11" fill="#475569">공기 배출</text>`;
     });
-    // valve
-    o+=`<g transform="translate(${xv},${y})"><rect x="-22" y="-26" width="44" height="52" rx="6" fill="${st.valve?'#dcfce7':'#fff'}" stroke="#334155" stroke-width="2"/><line x1="-14" y1="0" x2="14" y2="0" stroke="#334155" stroke-width="4" transform="rotate(${st.valve?90:0})"/></g>`;
-    o+=`<text x="${xv}" y="${y+46}" text-anchor="middle" font-size="13" font-weight="700">${s.valve}</text><text x="${xv}" y="${y+62}" text-anchor="middle" font-size="12" fill="#475569">${st.valve?'열림':'닫힘'}</text>`;
-    o+=`<text x="${(x0+xv)/2+10}" y="${y-18}" text-anchor="middle" font-size="12" fill="#475569">1차측</text><text x="${(xv+x1)/2+30}" y="${y-18}" text-anchor="middle" font-size="12" fill="#475569">2차측</text>`;
-    // detector
-    if(s.det){ o+=`<circle cx="470" cy="42" r="10" fill="${st.det?'#dc2626':'#fff'}" stroke="#334155" stroke-width="2"/><text x="486" y="47" font-size="12" fill="#334155">감지기${st.det?' 작동':''}</text>`;
-      if(st.det) o+=`<path d="M470 52 Q 420 110 ${xv+24} ${y+18}" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 4"/>`; }
-    // fire
-    if(st.fire){ const fx=540, fy=240; o+=`<g transform="translate(${fx},${fy})"><path d="M-22 0 Q-26 -30 -6 -50 Q-8 -30 4 -26 Q2 -46 16 -60 Q30 -30 22 0 Z" fill="#f97316" opacity=".9"/><path d="M-10 0 Q-12 -18 0 -30 Q10 -18 10 0 Z" fill="#fde047"/></g>`; }
-    // alarm
-    o+=`<rect x="20" y="40" width="90" height="46" rx="8" fill="${st.alarm?'#fee2e2':'#f8fafc'}" stroke="#64748b"/><text x="65" y="60" text-anchor="middle" font-size="12" font-weight="700">수신기</text><text x="65" y="77" text-anchor="middle" font-size="12" fill="${st.alarm?'#dc2626':'#64748b'}">${st.alarm?'화재 경보':'정상'}</text>`;
+    // 밸브(주철 몸체 + 플랜지)
+    o+=`<g transform="translate(${xv},${y})"><rect x="-34" y="-16" width="8" height="32" fill="#7f1d1d"/><rect x="26" y="-16" width="8" height="32" fill="#7f1d1d"/><ellipse cx="0" cy="0" rx="28" ry="30" fill="url(#gIron)" stroke="#7f1d1d"/><line x1="-16" y1="0" x2="16" y2="0" stroke="#fde68a" stroke-width="4" stroke-linecap="round" transform="rotate(${st.valve?-70:0})"/><rect x="-6" y="-44" width="12" height="16" fill="#9ca3af"/></g>`;
+    o+=`<text x="${xv}" y="${y+52}" text-anchor="middle" font-size="13" font-weight="700">${s.valve}</text><text x="${xv}" y="${y+68}" text-anchor="middle" font-size="12" fill="${st.valve?'#15803d':'#475569'}">${st.valve?'열림':'닫힘'}</text>`;
+    o+=gauge(xv-92, y+78, G.g1, '1차측 압력계')+gauge(xv+92, y+78, G.g2, '2차측 압력계');
+    if(s.det){ o+=`<g transform="translate(500,44)"><path d="M-16 -10 H16 V0 Q16 12 0 12 Q-16 12 -16 0 Z" fill="#f8fafc" stroke="#64748b"/><circle cx="9" cy="6" r="2.5" fill="${st.det?'#ef4444':'#7f1d1d'}"/></g><text x="522" y="52" font-size="12" fill="#334155">감지기${st.det?' 작동':''}</text>`;
+      if(st.det) o+=`<path d="M500 56 Q 430 70 ${xv+18} ${y-26}" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5 4"/>`; }
+    if(st.fire){ const fx=550, fy=300, sc=1+.08*Math.sin(t*9); o+=`<g transform="translate(${fx},${fy}) scale(${sc})"><ellipse cx="0" cy="2" rx="40" ry="6" fill="#1f2937" opacity=".25"/><path d="M-26 0 C-34 -22 -16 -38 -10 -60 C-4 -42 4 -44 6 -32 C8 -52 18 -62 16 -78 C36 -54 38 -22 26 0 Z" fill="#f26b1d"/><path d="M-12 0 C-16 -14 -4 -24 0 -38 C6 -24 14 -14 10 0 Z" fill="#ffd34d"/></g>`; }
+    o+=`<g><rect x="14" y="52" width="122" height="54" rx="8" fill="${st.alarm?'#fee2e2':'#f8fafc'}" stroke="#64748b"/><text x="75" y="74" text-anchor="middle" font-size="12" font-weight="700">수신기</text><text x="75" y="93" text-anchor="middle" font-size="12" fill="${st.alarm?'#dc2626':'#64748b'}">${st.alarm?'화재 경보':'정상 감시'}</text></g>`;
+    o+=`<text x="${(160+xv)/2}" y="${y-22}" text-anchor="middle" font-size="12" fill="#334155">1차측</text><text x="${(xv+x1)/2+40}" y="${y-22}" text-anchor="middle" font-size="12" fill="#334155">2차측</text>`;
     svg.innerHTML=o;
     log.innerHTML=`<b>${s.name}</b> · ${st.text}<br><span class="note">${s.use}</span>`;
   }
   document.getElementById('sysPlay').onclick=()=>{ t=0; playing=true; last=performance.now(); };
   document.getElementById('sysReset').onclick=()=>{ t=0; playing=false; draw(); };
-  function loop(now){ if(playing){ t+=(now-last)/1000; last=now; const s=SYS[cur]; if(t>s.steps[s.steps.length-1][0]+4) playing=false; draw(); } requestAnimationFrame(loop); }
+  function loop(now){ if(playing){ t+=(now-last)/1000; last=now; const s=SYS[cur]; if(t>s.steps[s.steps.length-1][0]+4) playing=false; } draw(); requestAnimationFrame(loop); }
   sel(); requestAnimationFrame(loop);
 })();
 
-/* ---------------- 4. detectors ---------------- */
-(function(){
-  const lerp=(a,b,p)=>a+(b-a)*p, clamp=(x)=>Math.max(0,Math.min(1,x));
-  const heat=(x,y,p,n=3)=>{ let o=''; for(let i=0;i<n;i++){ const ox=x+(i-(n-1)/2)*22; const ph=(performance.now()/600+i*0.4)%1; o+=`<path d="M${ox} ${y-ph*30} q6 -6 0 -12 q-6 -6 0 -12" fill="none" stroke="#f97316" stroke-width="2" opacity="${p*(1-ph)}"/>`; } return o; };
-  const flame=(x,y,s)=> s<=0?'' : `<g transform="translate(${x},${y}) scale(${s})"><path d="M-14 0 Q-18 -22 -4 -36 Q-5 -20 4 -18 Q3 -32 12 -42 Q22 -20 14 0 Z" fill="#f97316"/><path d="M-7 0 Q-8 -12 0 -20 Q7 -12 7 0 Z" fill="#fde047"/></g>`;
-  const contact=(x,y,closed)=>`<line x1="${x}" y1="${y}" x2="${x+16}" y2="${y}" stroke="#334155" stroke-width="3"/><line x1="${x+28}" y1="${y}" x2="${x+44}" y2="${y}" stroke="#334155" stroke-width="3"/><line x1="${x+16}" y1="${y}" x2="${x+28}" y2="${y-(closed?0:9)}" stroke="${closed?'#dc2626':'#334155'}" stroke-width="3"/><circle cx="${x+16}" cy="${y}" r="3" fill="#334155"/>`;
-  const meter=(x,y,v,th)=>{ const a=lerp(-60,60,clamp(v)); const ta=lerp(-60,60,th); const r=34; const pt=(ang,rr)=>[x+Math.sin(ang*Math.PI/180)*rr, y-Math.cos(ang*Math.PI/180)*rr];
-    const [nx,ny]=pt(a,r-4), [tx,ty]=pt(ta,r+2), [tx2,ty2]=pt(ta,r-8);
-    return `<path d="M${pt(-60,r)[0]} ${pt(-60,r)[1]} A${r} ${r} 0 0 1 ${pt(60,r)[0]} ${pt(60,r)[1]}" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="${tx}" y1="${ty}" x2="${tx2}" y2="${ty2}" stroke="#dc2626" stroke-width="3"/><line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="#111827" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="4" fill="#111827"/><text x="${x}" y="${y+16}" text-anchor="middle" font-size="11" fill="#475569">미터릴레이</text>`; };
-  const ceiling=()=>`<rect x="0" y="0" width="320" height="16" fill="#e2e8f0"/>`;
-  const R = {
-    tube(p){ const T=clamp(p*1.3); const alarm=T>0.6;
-      let o=ceiling();
-      o+=`<path d="M40 22 H280 V40 H40 Z" fill="none" stroke="${T>0?'#b45309':'#b87333'}" stroke-width="3"/>`;
-      o+=`<rect x="150" y="19" width="80" height="24" fill="none" stroke="#f97316" stroke-width="${T*6}" opacity="${T*0.6}"/>`;
-      o+=`<line x1="40" y1="31" x2="20" y2="31" stroke="#b87333" stroke-width="3"/><line x1="20" y1="31" x2="20" y2="70" stroke="#b87333" stroke-width="3"/>`;
-      // detector box
-      o+=`<rect x="6" y="70" width="104" height="80" rx="8" fill="#fff" stroke="#334155"/><text x="58" y="164" font-size="11" text-anchor="middle" fill="#475569">검출부(벽)</text>`;
-      const bul=lerp(0,14,T); o+=`<rect x="20" y="118" width="76" height="20" fill="#e0f2fe" stroke="#64748b"/><path d="M20 118 Q58 ${118-bul} 96 118" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/><text x="58" y="133" text-anchor="middle" font-size="10" fill="#0369a1">다이어프램</text>`;
-      o+=contact(36,90,alarm);
-      for(let i=0;i<6;i++){ const ph=(performance.now()/700+i/6)%1; if(T>0) o+=`<circle cx="${lerp(190,40,ph)}" cy="${ph<0.65?40:31}" r="2.5" fill="#0ea5e9" opacity="${T}"/>`; }
-      o+=heat(190,120,T)+flame(190,170,T*1.2);
-      o+=`<text x="300" y="60" text-anchor="end" font-size="11" fill="#475569">공기관(동관)</text>`;
-      return [o, alarm?'alarm':(T>0?'idle':'idle'), alarm?'경보':(T>0?'가열 중':'대기')]; },
-    tc(p){ const T=clamp(p*1.3); const v=T*0.9; const alarm=v>0.55; let o=ceiling();
-      const xs=[60,140,220];
-      o+=`<path d="M20 40 H290" stroke="#334155" stroke-width="1.5" fill="none"/>`;
-      xs.forEach((x,i)=>{ const hot=i===1; o+=`<path d="M${x-12} 40 L${x} 26 L${x+12} 40" fill="none" stroke-width="3" stroke="${'#b87333'}"/><path d="M${x} 26 L${x+12} 40" stroke="#6b7280" stroke-width="3"/><circle cx="${x}" cy="26" r="4" fill="${hot?`rgba(239,68,68,${0.3+T*0.7})`:'#9ca3af'}"/>`; });
-      o+=`<text x="140" y="60" text-anchor="middle" font-size="10" fill="#475569">열전대(서로 다른 두 금속의 접점)</text>`;
-      o+=`<line x1="290" y1="40" x2="290" y2="100" stroke="#334155" stroke-width="1.5"/><rect x="220" y="100" width="92" height="72" rx="8" fill="#fff" stroke="#334155"/>`;
-      o+=meter(266,140,v,0.55);
-      o+=`<text x="210" y="96" text-anchor="end" font-size="11" fill="${alarm?'#dc2626':'#475569'}">열기전력 ${ (v*30).toFixed(0)} mV(예시)</text>`;
-      o+=heat(140,140,T)+flame(140,175,T*1.1);
-      return [o, alarm?'alarm':'idle', alarm?'경보':(T>0?'가열 중':'대기')]; },
-    semi(p){ const T=clamp(p*1.3); const v=T*0.95; const alarm=v>0.5; let o=ceiling();
-      o+=`<rect x="100" y="16" width="90" height="10" fill="#94a3b8"/><text x="145" y="12" text-anchor="middle" font-size="9" fill="#334155">수열판</text>`;
-      o+=`<rect x="130" y="26" width="30" height="16" rx="2" fill="${`rgba(${Math.round(lerp(71,239,T))},${Math.round(lerp(85,68,T))},${Math.round(lerp(105,68,T))},1)`}"/><text x="145" y="58" text-anchor="middle" font-size="10" fill="#475569">열반도체 소자</text>`;
-      o+=`<path d="M160 34 H290 V100" fill="none" stroke="#334155" stroke-width="1.5"/><rect x="220" y="100" width="92" height="72" rx="8" fill="#fff" stroke="#334155"/>`;
-      o+=meter(266,140,v,0.5);
-      for(let i=0;i<4;i++){ const ph=(performance.now()/500+i/4)%1; if(T>0.1) o+=`<circle cx="${lerp(165,290,Math.min(1,ph*1.6))}" cy="${ph*1.6<1?34:lerp(34,100,(ph*1.6-1)/0.6)}" r="2.5" fill="#f59e0b"/>`; }
-      o+=heat(145,135,T)+flame(145,175,T*1.1);
-      return [o, alarm?'alarm':'idle', alarm?'경보':(T>0?'가열 중':'대기')]; },
-    spot(p,mode){ const T=clamp(p*1.2); const slow=mode==='slow';
-      const press= slow? Math.min(0.15,T*0.2) : T; const alarm=!slow && press>0.6; let o=ceiling();
-      o+=`<path d="M70 16 H250 V40 Q250 110 160 110 Q70 110 70 40 Z" fill="#fff" stroke="#334155"/>`;
-      o+=`<rect x="110" y="62" width="100" height="34" fill="#e0f2fe" stroke="#64748b"/><text x="160" y="84" text-anchor="middle" font-size="10" fill="#0369a1">공기실</text>`;
-      const b=lerp(0,16,press); o+=`<path d="M110 62 Q160 ${62-b} 210 62" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>`;
-      o+=contact(138,40,alarm);
-      o+=`<circle cx="214" cy="90" r="3" fill="#0f172a"/><text x="222" y="94" font-size="10" fill="#475569">리크 구멍</text>`;
-      if(slow && T>0){ for(let i=0;i<3;i++){ const ph=(performance.now()/800+i/3)%1; o+=`<circle cx="${214+ph*40}" cy="${90+ph*10}" r="2" fill="#0ea5e9" opacity="${1-ph}"/>`; } }
-      o+=heat(160,150,T,slow?1:3);
-      if(!slow) o+=flame(160,178,T*0.9);
-      const st= slow? (T>0?'safe':'idle') : (alarm?'alarm':'idle');
-      const tx= slow? (T>0?'작동 안 함(정상)':'대기') : (alarm?'경보':(T>0?'가열 중':'대기'));
-      o+=`<text x="10" y="172" font-size="11" fill="#475569">온도 상승률: ${slow?'느림':'빠름'}</text>`;
-      return [o,st,tx]; },
-    fixed(p){ const temp=lerp(20,90,clamp(p)); const set=70; const k=clamp((temp-20)/(set-20)); const alarm=temp>=set; let o=ceiling();
-      o+=`<path d="M70 16 H250 V40 Q250 110 160 110 Q70 110 70 40 Z" fill="#fff" stroke="#334155"/>`;
-      const bend=lerp(0,18,k);
-      o+=`<path d="M100 70 Q160 ${70-bend} 200 ${70-bend*1.6}" fill="none" stroke="#b87333" stroke-width="5"/><path d="M100 75 Q160 ${75-bend} 200 ${75-bend*1.6}" fill="none" stroke="#9ca3af" stroke-width="5"/>`;
-      o+=`<circle cx="203" cy="42" r="4" fill="${alarm?'#dc2626':'#334155'}"/><text x="214" y="40" font-size="10" fill="#475569">접점</text><text x="100" y="94" font-size="10" fill="#475569">바이메탈</text>`;
-      o+=`<rect x="270" y="50" width="14" height="100" rx="7" fill="#f1f5f9" stroke="#94a3b8"/><rect x="272" y="${150-k*0.95*100*(set-20)/(set-20)}" width="10" height="${k*95}" rx="5" fill="#ef4444"/><line x1="264" y1="55" x2="290" y2="55" stroke="#dc2626" stroke-dasharray="3 2"/><text x="292" y="58" font-size="10" fill="#dc2626">${set}℃</text><text x="277" y="168" font-size="11" text-anchor="middle">${temp.toFixed(0)}℃</text>`;
-      o+=heat(160,150,clamp(p))+flame(160,178,clamp(p)*0.9);
-      return [o, alarm?'alarm':'idle', alarm?'경보':(p>0?'가열 중':'대기')]; },
-    ion(p){ const S=clamp(p*1.2); const cur=1-S*0.75; const alarm=cur<0.5; let o='';
-      o+=`<rect x="40" y="20" width="180" height="120" rx="10" fill="#fff" stroke="#334155"/><rect x="50" y="30" width="8" height="100" fill="#64748b"/><rect x="202" y="30" width="8" height="100" fill="#64748b"/><text x="54" y="152" font-size="10" text-anchor="middle">+</text><text x="206" y="152" font-size="10" text-anchor="middle">−</text>`;
-      o+=`<circle cx="130" cy="130" r="6" fill="#facc15" stroke="#a16207"/><text x="130" y="160" text-anchor="middle" font-size="10" fill="#475569">방사선원(미량)</text>`;
-      const now=performance.now()/1000;
-      for(let i=0;i<18;i++){ const sp=0.25+((i*37)%10)/40; let ph=(now*sp+i*0.13)%1; const yy=40+((i*53)%90); const stuck = i/18 < S*0.8;
-        const x = stuck? (70+((i*71)%120)) : (i%2? lerp(60,200,ph) : lerp(200,60,ph));
-        o+=`<circle cx="${x}" cy="${yy}" r="4" fill="${stuck?'#9ca3af':(i%2?'#ef4444':'#3b82f6')}"/>`;
-        if(stuck) o+=`<circle cx="${x+4}" cy="${yy-3}" r="6" fill="#6b7280" opacity=".5"/>`; }
-      for(let i=0;i<Math.round(S*20);i++){ o+=`<circle cx="${70+((i*47)%130)}" cy="${30+((i*29)%100)}" r="${5+(i%3)}" fill="#6b7280" opacity=".25"/>`; }
-      o+=`<rect x="240" y="40" width="70" height="100" rx="8" fill="#fff" stroke="#334155"/><text x="275" y="58" text-anchor="middle" font-size="11">이온 전류</text><rect x="262" y="${130-cur*60}" width="26" height="${cur*60}" fill="${alarm?'#dc2626':'#3b82f6'}"/><line x1="256" y1="100" x2="294" y2="100" stroke="#dc2626" stroke-dasharray="3 2"/><text x="275" y="155" text-anchor="middle" font-size="10" fill="#475569">기준선 아래면 경보</text>`;
-      return [o, alarm?'alarm':'idle', alarm?'경보':(S>0?'연기 유입':'대기')]; },
-    photo(p){ const S=clamp(p*1.2); let o='';
-      o+=`<rect x="30" y="20" width="200" height="140" rx="12" fill="#1f2937"/>`;
-      o+=`<rect x="36" y="80" width="26" height="18" rx="3" fill="#fde68a"/><text x="49" y="114" text-anchor="middle" font-size="10" fill="#e5e7eb">발광부</text>`;
-      o+=`<line x1="62" y1="89" x2="224" y2="89" stroke="#fde68a" stroke-width="3" opacity=".7"/><rect x="216" y="80" width="10" height="18" fill="#374151"/>`;
-      o+=`<rect x="120" y="24" width="26" height="18" rx="3" fill="${S>0.5?'#ef4444':'#64748b'}"/><text x="160" y="36" font-size="10" fill="#e5e7eb">수광부</text>`;
-      const n=Math.round(S*16); const now=performance.now()/1000;
-      for(let i=0;i<n;i++){ const x=80+((i*41)%130)+Math.sin(now+i)*4, yy=70+((i*23)%40)+Math.cos(now*0.8+i)*4; o+=`<circle cx="${x}" cy="${yy}" r="${4+(i%3)}" fill="#9ca3af" opacity=".55"/>`;
-        if(Math.abs(yy-89)<14) o+=`<line x1="${x}" y1="${yy}" x2="133" y2="42" stroke="#fde68a" stroke-width="1.2" opacity=".8"/>`; }
-      const alarm=S>0.5;
-      o+=`<rect x="248" y="40" width="64" height="100" rx="8" fill="#fff" stroke="#334155"/><text x="280" y="58" text-anchor="middle" font-size="11">받은 빛</text><rect x="268" y="${130-S*60}" width="24" height="${S*60}" fill="${alarm?'#dc2626':'#f59e0b'}"/><line x1="262" y1="100" x2="300" y2="100" stroke="#dc2626" stroke-dasharray="3 2"/>`;
-      return [o, alarm?'alarm':'idle', alarm?'경보':(S>0?'연기 유입':'대기')]; }
-  };
-  const cards=[...document.querySelectorAll('.det')].map(el=>{
-    const [play,rst]=el.querySelectorAll('.btn'); const c={el,svg:el.querySelector('svg'),stateEl:el.querySelector('.state'),key:el.dataset.det,p:0,on:false,mode:'fast'};
-    play.onclick=()=>{ c.on=true; };
-    rst.onclick=()=>{ c.on=false; c.p=0; };
-    const m=el.querySelector('.mode'); if(m) m.onchange=()=>{ c.mode=m.value; c.p=0; c.on=false; };
-    return c; });
-  let last=performance.now();
-  function loop(now){ const dt=(now-last)/1000; last=now;
-    for(const c of cards){ if(c.on) c.p=Math.min(1,c.p+dt/5); const [o,st,tx]=R[c.key](c.p,c.mode); c.svg.innerHTML=o; c.stateEl.className='state '+st; c.stateEl.textContent=tx; }
-    requestAnimationFrame(loop); }
-  requestAnimationFrame(loop);
-})();
 </script>
 </body>
 </html>
