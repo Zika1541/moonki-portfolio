@@ -20,29 +20,53 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;
   line-height:1.55;-webkit-text-size-adjust:100%}
-.wrap{max-width:980px;margin:0 auto;padding:16px 16px 40px}
+.wrap{max-width:1000px;margin:0 auto;padding:16px 16px 40px}
 header h1{font-size:1.35rem;margin:4px 0 2px;letter-spacing:-.01em}
 header p{margin:0;color:var(--ink-2);font-size:.92rem}
 .tag{display:inline-block;font-size:.72rem;font-weight:600;color:var(--red);background:var(--red-soft);
   padding:2px 8px;border-radius:99px;margin-bottom:4px}
 .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
-@media (min-width:820px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+@media (min-width:860px){.grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
 .card{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:14px}
 .stage{position:relative;padding:8px}
+.scene-wrap{position:relative;border-radius:10px;overflow:hidden;background:#1a1c1e}
 svg#scene{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 svg#scene *{pointer-events:none}
 svg#scene .hot,svg#scene .hot *{pointer-events:all}
 .hot{cursor:pointer}
 .hot:focus{outline:none}
-.hint-ring{fill:none;stroke:#FFD54F;stroke-width:3;stroke-dasharray:6 5;opacity:0;pointer-events:none}
+.hot:focus-visible + .hint-ring, .hot:focus-visible{outline:none}
+.hint-ring{fill:none;stroke:#FFD54F;stroke-width:3;stroke-dasharray:7 5;opacity:0}
 body.show-hint .hint-ring.on{opacity:1;animation:dash 1s linear infinite}
-@keyframes dash{to{stroke-dashoffset:-22}}
-.photo{position:relative;margin:0 0 8px;border-radius:10px;overflow:hidden;background:#222;height:min(30vh,360px)}
-.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
-.photo img.on{opacity:1}
-.photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;font-size:.72rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65))}
-.photo .stagebadge{position:absolute;top:8px;left:8px;font-size:.75rem;font-weight:700;color:#fff;background:rgba(198,40,40,.9);padding:3px 9px;border-radius:99px}
-.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+@keyframes dash{to{stroke-dashoffset:-24}}
+/* 애니메이션 */
+#flames{transform-box:fill-box;transform-origin:50% 100%;transition:transform .25s linear}
+.flick1{animation:flick 0.9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.flick2{animation:flick 0.6s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:50% 100%}
+.flick3{animation:flick 0.45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.07) skewX(3deg)}100%{transform:scale(1.04,.95) skewX(-3deg)}}
+.smoke circle{animation:rise 5s linear infinite;transform-box:fill-box;transform-origin:center}
+.smoke circle:nth-child(2){animation-delay:-1.2s}.smoke circle:nth-child(3){animation-delay:-2.4s}
+.smoke circle:nth-child(4){animation-delay:-3.6s}.smoke circle:nth-child(5){animation-delay:-4.4s}
+@keyframes rise{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:.75}100%{transform:translate(-26px,-150px) scale(2.4);opacity:0}}
+.ember{animation:ember 1.6s linear infinite}
+.ember:nth-child(2){animation-delay:-.5s}.ember:nth-child(3){animation-delay:-1s}.ember:nth-child(4){animation-delay:-1.3s}
+@keyframes ember{0%{transform:translate(0,0);opacity:1}100%{transform:translate(-8px,-60px);opacity:0}}
+#door{transition:opacity .15s}
+#doorOpen{transform-box:view-box;transform-origin:56px 230px;transform:scaleX(0);transition:transform .55s cubic-bezier(.3,.7,.3,1)}
+body.door-open #doorOpen{transform:scaleX(1)}
+#wheel{transform-box:view-box;transform-origin:80px 158px;transition:transform .5s ease}
+#hoseLine,#hoseLineEdge,#hoseSheen{transition:stroke-dashoffset 1.2s ease-in-out, stroke-width .6s}
+#nozzleOut{transform-box:view-box;transform-origin:229px 415px;transform:rotate(14deg);transition:transform .5s ease,opacity .3s}
+#lampGlow{transition:opacity .1s}
+#jet,#jetMist{transition:opacity .2s}
+#jet.on{opacity:.9;animation:jet .22s linear infinite}
+#jetMist.on{opacity:.55}
+@keyframes jet{to{stroke-dashoffset:-17}}
+#alarmBtn{transition:transform .1s;transform-box:fill-box;transform-origin:center}
+.flash #roomFlash{animation:flash 1s steps(2) infinite}
+@keyframes flash{0%{opacity:.09}100%{opacity:0}}
+.steps{list-style:none;margin:0;padding:0}
 .steps li{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--rule);color:var(--ink-3)}
 .steps li:last-child{border-bottom:0}
 .steps .n{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;
@@ -53,13 +77,14 @@ body.show-hint .hint-ring.on{opacity:1;animation:dash 1s linear infinite}
 .steps li.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
 .steps b{display:block;font-size:.95rem}
 .steps small{font-size:.8rem}
-.fb{margin-top:6px;border-radius:10px;padding:10px 12px;font-size:.92rem;min-height:48px}
+.fb{margin-top:8px;border-radius:10px;padding:10px 12px;font-size:.92rem;min-height:48px}
 .fb.info{background:var(--surface);border:1px dashed var(--rule);color:var(--ink-2)}
 .fb.ok{background:var(--ok-soft);color:var(--ok)}
 .fb.bad{background:var(--red-soft);color:var(--red)}
 .fb.warn{background:var(--warn-soft);color:var(--warn)}
 .fb strong{display:block;margin-bottom:2px}
 .shake{animation:shake .35s}
+.scene-wrap.shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 .ctrl{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}
 .ctrl.on{display:flex}
@@ -68,8 +93,10 @@ button{font:inherit;border-radius:10px;border:1px solid var(--rule);background:v
 button.primary{background:var(--red);border-color:var(--red);color:#fff}
 button:active{transform:translateY(1px)}
 .ctrl button{flex:1 1 140px}
-#sprayBtn{touch-action:none;-webkit-touch-callout:none}
+#sprayBtn{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #sprayBtn.holding{background:var(--blue);border-color:var(--blue);color:#fff}
+.meter{height:8px;border-radius:99px;background:var(--rule);overflow:hidden;flex-basis:100%}
+.meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#FFB300,#E53935);transition:width .2s linear}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
 .bar .meta{font-size:.82rem;color:var(--ink-3)}
 .bar .btns{display:flex;gap:6px}
@@ -85,7 +112,6 @@ summary{cursor:pointer;font-weight:600}
 .src li{margin:4px 0}
 a{color:var(--blue)}
 .disclaimer{margin-top:14px;font-size:.82rem;color:var(--ink-2);border-left:3px solid var(--warn);padding:8px 12px;background:var(--surface);border-radius:0 8px 8px 0}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -94,134 +120,212 @@ a{color:var(--blue)}
   <header>
     <span class="tag">교육용 · 초안</span>
     <h1>옥내소화전 사용 훈련 시뮬레이터</h1>
-    <p>위 사진으로 상황을 보고, 아래 그림 속 장치를 순서대로 눌러 불을 꺼 보세요. 순서를 틀리면 왜 틀렸는지 알려 드립니다.</p>
-    <p style="margin:6px 0 0"><a href="video.html" style="font-weight:700">▶ 실사 영상 버전으로 해 보기</a></p>
+    <p>그림 속 장치를 순서대로 눌러 불을 꺼 보세요. 순서를 틀리면 왜 틀렸는지 알려 드립니다.</p>
   </header>
 
   <div class="grid">
     <section class="card stage" aria-label="훈련 장면">
-      <figure class="photo" id="photo" aria-live="polite">
-        <img src="img/hydrant-1-scene.jpg" class="on" alt="복도 벽의 빨간 옥내소화전함과 바닥 휴지통에서 난 작은 불" data-k="0">
-        <img src="img/hydrant-2-alarm.jpg" alt="손가락으로 발신기 버튼을 누르고 표시등이 켜진 모습" data-k="1" loading="lazy">
-        <img src="img/hydrant-3-hose.jpg" alt="소화전함 문을 열고 호스를 펼쳐 노즐을 든 모습" data-k="2" loading="lazy">
-        <img src="img/hydrant-4-valve.jpg" alt="소화전함 안 앵글밸브 핸들을 돌리는 손" data-k="3" loading="lazy">
-        <img src="img/hydrant-5-spray.jpg" alt="두 손으로 노즐을 잡고 불을 향해 방수하는 모습" data-k="4" loading="lazy">
-        <span class="stagebadge" id="photoBadge">상황 발생</span>
-        <figcaption>AI(Gemini)로 생성한 참고 사진입니다. 실제 설비 모양과 다를 수 있어요.</figcaption>
-      </figure>
-      <svg id="scene" viewBox="0 0 400 470" role="img" aria-label="옥내소화전함과 화재 장면">
+      <div class="scene-wrap" id="sceneWrap">
+      <svg id="scene" viewBox="0 0 400 470" role="img" aria-label="복도의 옥내소화전함과 휴지통 화재 장면">
         <defs>
-          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8D2C6"/><stop offset="1" stop-color="#C3BBAC"/></linearGradient>
-          <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF5252" stop-opacity=".9"/><stop offset="1" stop-color="#FF5252" stop-opacity="0"/></radialGradient>
-          <linearGradient id="flameG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF6F00"/><stop offset=".6" stop-color="#FFA000"/><stop offset="1" stop-color="#FFE082"/></linearGradient>
+          <linearGradient id="wallG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9EBE6"/><stop offset=".7" stop-color="#F1F2EE"/><stop offset="1" stop-color="#DADDD6"/></linearGradient>
+          <linearGradient id="ceilG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9DCD6"/><stop offset="1" stop-color="#E8EAE5"/></linearGradient>
+          <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFC3BE"/><stop offset="1" stop-color="#9EA39D"/></linearGradient>
+          <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0393A"/><stop offset=".55" stop-color="#C62424"/><stop offset="1" stop-color="#8E1515"/></linearGradient>
+          <linearGradient id="steelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D93432"/><stop offset="1" stop-color="#A61C1B"/></linearGradient>
+          <linearGradient id="doorIn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9C1A19"/><stop offset="1" stop-color="#C9302D"/></linearGradient>
+          <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2326"/><stop offset=".15" stop-color="#33383C"/><stop offset="1" stop-color="#2A2E31"/></linearGradient>
+          <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D98A"/><stop offset=".45" stop-color="#C79A35"/><stop offset="1" stop-color="#7A5713"/></linearGradient>
+          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBFCFC"/><stop offset=".45" stop-color="#A9B2B7"/><stop offset=".6" stop-color="#7F898F"/><stop offset="1" stop-color="#DCE1E3"/></linearGradient>
+          <linearGradient id="hoseG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF7"/><stop offset=".6" stop-color="#ECE6D7"/><stop offset="1" stop-color="#C9C1AE"/></linearGradient>
+          <linearGradient id="binG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E7478"/><stop offset=".3" stop-color="#D5DADC"/><stop offset=".55" stop-color="#9AA1A5"/><stop offset="1" stop-color="#555B5F"/></linearGradient>
+          <radialGradient id="lampG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFCDD2"/><stop offset=".35" stop-color="#F44336"/><stop offset="1" stop-color="#7F0000"/></radialGradient>
+          <radialGradient id="lampOn" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF5252" stop-opacity=".95"/><stop offset="1" stop-color="#FF5252" stop-opacity="0"/></radialGradient>
+          <radialGradient id="bellG" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#D32F2F"/><stop offset="1" stop-color="#6D0F0F"/></radialGradient>
+          <radialGradient id="ceilLight" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+          <radialGradient id="fireGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF9800" stop-opacity=".55"/><stop offset=".5" stop-color="#FF6D00" stop-opacity=".2"/><stop offset="1" stop-color="#FF6D00" stop-opacity="0"/></radialGradient>
+          <radialGradient id="vignette" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
+          <linearGradient id="flOuter" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#D84315"/><stop offset=".5" stop-color="#FF6F00"/><stop offset="1" stop-color="#FFB300" stop-opacity=".2"/></linearGradient>
+          <linearGradient id="flMid" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF8F00"/><stop offset=".7" stop-color="#FFCA28"/><stop offset="1" stop-color="#FFF59D" stop-opacity=".3"/></linearGradient>
+          <linearGradient id="flCore" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF8E1"/><stop offset="1" stop-color="#FFF59D"/></linearGradient>
+          <pattern id="tiles" width="40" height="18" patternUnits="userSpaceOnUse"><rect width="40" height="18" fill="none"/><path d="M0 17.5H40M39.5 0V18" stroke="#8E938D" stroke-opacity=".35" stroke-width="1"/></pattern>
+          <filter id="turb" x="-30%" y="-30%" width="160%" height="160%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="3" result="n">
+              <animate attributeName="baseFrequency" dur="2.4s" values="0.035 0.09;0.045 0.12;0.035 0.09" repeatCount="indefinite"/>
+            </feTurbulence>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+          <filter id="blur2"><feGaussianBlur stdDeviation="1.6"/></filter>
+          <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="3" dy="4" stdDeviation="3" flood-color="#000" flood-opacity=".28"/></filter>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <!-- 벽 / 바닥 -->
-        <rect x="0" y="0" width="400" height="360" fill="#ECE8E1"/>
-        <rect x="0" y="360" width="400" height="110" fill="url(#floor)"/>
-        <line x1="0" y1="360" x2="400" y2="360" stroke="#B5AD9E" stroke-width="2"/>
+
+        <!-- 복도 배경 -->
+        <rect x="0" y="0" width="400" height="34" fill="url(#ceilG)"/>
+        <rect x="0" y="34" width="400" height="306" fill="url(#wallG)"/>
+        <ellipse cx="250" cy="34" rx="90" ry="22" fill="url(#ceilLight)"/>
+        <rect x="216" y="30" width="68" height="5" rx="2" fill="#FFFFFF"/>
+        <!-- 비상구 유도등 -->
+        <g transform="translate(296 52)">
+          <rect width="40" height="18" rx="2" fill="#1B8F3A" stroke="#0E5F24"/>
+          <circle cx="11" cy="5.5" r="2" fill="#E8F5E9"/>
+          <path d="M11 8 l-3 5 M11 8 l2 5 M11 9 l-4 -1 M11 9 l5 -2" stroke="#E8F5E9" stroke-width="1.8" stroke-linecap="round"/>
+          <rect x="20" y="4" width="14" height="10" fill="none" stroke="#E8F5E9" stroke-width="1.5"/>
+        </g>
+        <!-- 바닥 -->
+        <rect x="0" y="340" width="400" height="130" fill="url(#floorG)"/>
+        <rect x="0" y="340" width="400" height="130" fill="url(#tiles)"/>
+        <rect x="0" y="332" width="400" height="9" fill="#4A4F53"/>
+        <rect x="0" y="340" width="400" height="14" fill="#000" opacity=".08"/>
+        <!-- 경보 시 붉은 점멸 -->
+        <rect id="roomFlash" x="0" y="0" width="400" height="470" fill="#FF1744" opacity="0"/>
+        <!-- 화재 반사광 -->
+        <ellipse id="wallGlow" cx="342" cy="360" rx="110" ry="120" fill="url(#fireGlow)"/>
 
         <!-- 발신기 세트 (표시등 · 발신기 · 경종) -->
-        <g id="alarmSet">
-          <circle id="lampGlow" cx="82" cy="40" r="26" fill="url(#glow)" opacity=".35"/>
-          <circle id="lamp" cx="82" cy="40" r="9" fill="#E53935" stroke="#7f1d1d" stroke-width="1.5"/>
-          <rect x="30" y="58" width="104" height="46" rx="5" fill="#D32F2F" stroke="#8E1B1B" stroke-width="1.5"/>
+        <g id="alarmSet" filter="url(#shadow)">
+          <rect x="56" y="48" width="144" height="58" rx="5" fill="url(#steelV)" stroke="#7A1010" stroke-width="1.2"/>
+          <rect x="60" y="52" width="136" height="3" rx="1.5" fill="#fff" opacity=".25"/>
+          <!-- 표시등 -->
+          <circle cx="80" cy="77" r="13" fill="#6D0F0F"/>
+          <circle id="lamp" cx="80" cy="77" r="10" fill="url(#lampG)"/>
+          <ellipse cx="76.5" cy="72.5" rx="3.2" ry="2" fill="#fff" opacity=".75"/>
+          <!-- 경종 -->
+          <circle cx="176" cy="77" r="15" fill="url(#bellG)" stroke="#5A0C0C"/>
+          <circle cx="176" cy="77" r="4" fill="#3B0606"/>
+          <ellipse cx="171" cy="71" rx="4" ry="2.4" fill="#fff" opacity=".5"/>
+          <g id="waves" opacity="0" stroke="#FF5252" stroke-width="2" fill="none" stroke-linecap="round">
+            <path d="M196 66 q8 11 0 22"/><path d="M203 60 q13 17 0 34"/>
+          </g>
+          <!-- 발신기 -->
           <g class="hot" id="hotAlarm" tabindex="0" role="button" aria-label="발신기(비상벨) 누르기">
-            <rect x="30" y="58" width="104" height="46" fill="transparent"/>
-            <circle cx="58" cy="81" r="14" fill="#fff" stroke="#8E1B1B" stroke-width="1.5"/>
-            <circle id="alarmBtn" cx="58" cy="81" r="9" fill="#FFCDD2" stroke="#B71C1C" stroke-width="1.5"/>
-            <text x="98" y="78" font-size="9" text-anchor="middle" fill="#fff" font-weight="700">발신기</text>
-            <text x="98" y="90" font-size="7.5" text-anchor="middle" fill="#FFEBEE">세게 누름</text>
+            <rect x="100" y="56" width="56" height="44" rx="4" fill="#F5F5F5" stroke="#BDBDBD"/>
+            <circle cx="128" cy="78" r="15" fill="none" stroke="#C62828" stroke-width="2"/>
+            <circle cx="128" cy="78" r="11" fill="#E0E0E0"/>
+            <circle id="alarmBtn" cx="128" cy="78" r="8.5" fill="#E53935" stroke="#8E1B1B"/>
+            <ellipse cx="125.5" cy="75" rx="3" ry="1.8" fill="#fff" opacity=".6"/>
           </g>
-          <g id="bell">
-            <circle cx="160" cy="81" r="17" fill="#B71C1C" stroke="#7f1d1d" stroke-width="1.5"/>
-            <circle cx="160" cy="81" r="5" fill="#FFCDD2"/>
-            <text x="160" y="113" font-size="8" text-anchor="middle" fill="#7a6f60">경종</text>
-          </g>
-          <g id="waves" opacity="0" stroke="#C62828" stroke-width="2" fill="none" stroke-linecap="round">
-            <path d="M184 68 q8 13 0 26"/><path d="M192 62 q12 19 0 38"/>
-          </g>
-          <text x="82" y="20" font-size="8" text-anchor="middle" fill="#7a6f60">표시등</text>
+          <circle id="lampGlow" cx="80" cy="77" r="30" fill="url(#lampOn)" opacity="0"/>
         </g>
-        <rect class="hint-ring" data-hint="alarm" x="24" y="52" width="116" height="58" rx="8"/>
+        <rect class="hint-ring" data-hint="alarm" x="96" y="52" width="64" height="52" rx="7"/>
 
         <!-- 소화전함 -->
         <g id="cabinet">
-          <rect x="22" y="126" width="168" height="222" rx="4" fill="#C62828" stroke="#7f1d1d" stroke-width="2"/>
+          <rect x="56" y="114" width="144" height="222" rx="3" fill="url(#steel)" stroke="#6B0E0E" stroke-width="1.5" filter="url(#shadow)"/>
           <!-- 내부 -->
-          <rect x="30" y="134" width="152" height="206" fill="#3A3F45"/>
-          <!-- 앵글밸브 -->
-          <g id="valveGroup">
-            <rect x="46" y="150" width="12" height="40" fill="#9E9E9E"/>
-            <rect x="46" y="180" width="34" height="12" fill="#9E9E9E"/>
-            <g id="wheel" transform="rotate(0 52 156)">
-              <circle cx="52" cy="156" r="17" fill="none" stroke="#E53935" stroke-width="5"/>
-              <line x1="35" y1="156" x2="69" y2="156" stroke="#E53935" stroke-width="4"/>
-              <line x1="52" y1="139" x2="52" y2="173" stroke="#E53935" stroke-width="4"/>
-              <circle cx="52" cy="156" r="5" fill="#B71C1C"/>
-              <circle cx="52" cy="139" r="3" fill="#FFF"/>
+          <rect x="62" y="120" width="132" height="210" fill="url(#inner)"/>
+          <rect x="62" y="120" width="132" height="10" fill="#000" opacity=".35"/>
+          <!-- 입상관 + 앵글밸브 -->
+          <rect x="70" y="120" width="10" height="30" fill="#B71C1C"/>
+          <rect x="68" y="146" width="14" height="10" rx="2" fill="url(#brass)"/>
+          <path d="M70 156 h12 v14 q0 6 6 6 h12 v12 h-14 q-16 0 -16 -16 z" fill="url(#brass)" stroke="#6B4C10" stroke-width=".8"/>
+          <rect x="98" y="174" width="8" height="16" rx="2" fill="url(#brass)" stroke="#6B4C10" stroke-width=".8"/>
+          <g id="wheel">
+            <circle cx="80" cy="158" r="16" fill="none" stroke="#B71C1C" stroke-width="5"/>
+            <circle cx="80" cy="158" r="16" fill="none" stroke="#EF5350" stroke-width="1.5" stroke-dasharray="20 80" opacity=".8"/>
+            <g stroke="#C62828" stroke-width="3.2" stroke-linecap="round">
+              <line x1="80" y1="158" x2="80" y2="142"/><line x1="80" y1="158" x2="95.2" y2="153"/><line x1="80" y1="158" x2="89.4" y2="171"/>
+              <line x1="80" y1="158" x2="70.6" y2="171"/><line x1="80" y1="158" x2="64.8" y2="153"/>
             </g>
-            <text x="84" y="160" font-size="8" fill="#ddd">앵글밸브</text>
+            <circle cx="80" cy="158" r="4.5" fill="url(#brass)"/>
+            <circle cx="80" cy="142" r="2.2" fill="#fff"/>
           </g>
           <!-- 접힌 호스 -->
           <g id="hoseRack">
-            <rect x="70" y="200" width="100" height="112" rx="6" fill="#ECEFF1" stroke="#90A4AE"/>
-            <g stroke="#CFD8DC" stroke-width="1"><line x1="74" y1="212" x2="166" y2="212"/><line x1="74" y1="224" x2="166" y2="224"/><line x1="74" y1="236" x2="166" y2="236"/><line x1="74" y1="248" x2="166" y2="248"/><line x1="74" y1="260" x2="166" y2="260"/><line x1="74" y1="272" x2="166" y2="272"/><line x1="74" y1="284" x2="166" y2="284"/><line x1="74" y1="296" x2="166" y2="296"/></g>
-            <!-- 노즐(관창) -->
-            <rect x="150" y="316" width="28" height="9" rx="3" fill="#B0BEC5" stroke="#546E7A"/>
-            <rect x="174" y="314" width="8" height="13" rx="2" fill="#E53935"/>
-            <text x="120" y="334" font-size="8" fill="#ddd" text-anchor="middle">호스 · 노즐</text>
+            <rect x="108" y="140" width="6" height="150" rx="2" fill="#5B6166"/>
+            <g fill="url(#hoseG)" stroke="#A59C88" stroke-width=".8">
+              <rect x="100" y="196" width="84" height="14" rx="7"/><rect x="98" y="208" width="86" height="14" rx="7"/>
+              <rect x="100" y="220" width="84" height="14" rx="7"/><rect x="98" y="232" width="86" height="14" rx="7"/>
+              <rect x="100" y="244" width="84" height="14" rx="7"/><rect x="98" y="256" width="86" height="14" rx="7"/>
+              <rect x="100" y="268" width="84" height="14" rx="7"/><rect x="98" y="280" width="86" height="14" rx="7"/>
+            </g>
+            <path d="M102 190 q0 6 4 6" fill="none" stroke="url(#hoseG)" stroke-width="6"/>
+            <!-- 노즐 -->
+            <g transform="translate(150 300) rotate(-10)">
+              <rect x="0" y="0" width="12" height="11" rx="2" fill="url(#brass)"/>
+              <path d="M12 1.5 L34 3.5 L34 7.5 L12 9.5 Z" fill="url(#chrome)" stroke="#6E777C" stroke-width=".6"/>
+              <rect x="33" y="2.5" width="5" height="6" rx="1" fill="#B71C1C"/>
+            </g>
           </g>
-          <!-- 문 -->
-          <g id="door" style="transform-origin:22px 237px;transition:transform .35s ease">
-            <rect x="22" y="126" width="168" height="222" rx="4" fill="#D32F2F" stroke="#7f1d1d" stroke-width="2"/>
-            <rect x="36" y="140" width="140" height="160" rx="3" fill="#E57373" opacity=".35"/>
-            <text x="106" y="200" font-size="20" font-weight="800" text-anchor="middle" fill="#fff">소화전</text>
-            <text x="106" y="222" font-size="9" text-anchor="middle" fill="#FFEBEE">HYDRANT</text>
-            <rect x="166" y="228" width="8" height="30" rx="3" fill="#FFCDD2"/>
+          <!-- 닫힌 문 -->
+          <g id="door">
+            <rect x="56" y="114" width="144" height="222" rx="3" fill="url(#steel)" stroke="#6B0E0E" stroke-width="1.5"/>
+            <rect x="64" y="122" width="128" height="206" rx="2" fill="none" stroke="#7A1010" stroke-opacity=".45"/>
+            <rect x="66" y="124" width="124" height="2" fill="#fff" opacity=".25"/>
+            <rect x="86" y="150" width="84" height="34" rx="3" fill="#FAFAFA" stroke="#9E9E9E" stroke-width=".8"/>
+            <text x="128" y="174" font-size="19" font-weight="800" text-anchor="middle" fill="#C62828" font-family="'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif">소화전</text>
+            <g stroke="#7A1010" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round">
+              <line x1="96" y1="290" x2="160" y2="290"/><line x1="96" y1="298" x2="160" y2="298"/><line x1="96" y1="306" x2="160" y2="306"/>
+            </g>
+            <rect x="180" y="214" width="7" height="34" rx="3" fill="url(#chrome)" stroke="#6E777C" stroke-width=".6"/>
+            <path d="M58 116 L198 116" stroke="#fff" stroke-opacity=".35"/>
           </g>
-          <rect class="hot" id="hotDoor" tabindex="0" role="button" aria-label="소화전함 문 열기" x="22" y="126" width="168" height="222" fill="transparent"/>
-          <rect class="hot" id="hotHose" tabindex="0" role="button" aria-label="호스와 노즐 꺼내기" x="70" y="200" width="115" height="130" fill="transparent" style="display:none"/>
-          <circle class="hot" id="hotValve" tabindex="0" role="button" aria-label="앵글밸브 돌리기" cx="52" cy="156" r="24" fill="transparent" style="display:none"/>
+          <!-- 열린 문 (경첩 기준으로 회전한 모습) -->
+          <g id="doorOpen">
+            <path d="M56 114 L18 102 L18 350 L56 336 Z" fill="url(#doorIn)" stroke="#6B0E0E" stroke-width="1.2"/>
+            <path d="M26 126 L48 132 L48 214 L26 214 Z" fill="#FAFAFA" opacity=".9"/>
+            <g stroke="#C62828" stroke-width="1.2" opacity=".8"><line x1="30" y1="140" x2="44" y2="143"/><line x1="30" y1="152" x2="44" y2="154"/><line x1="30" y1="164" x2="44" y2="165"/><line x1="30" y1="176" x2="44" y2="176"/><line x1="30" y1="188" x2="44" y2="188"/><line x1="30" y1="200" x2="44" y2="200"/></g>
+            <rect x="22" y="230" width="4" height="30" rx="2" fill="url(#chrome)"/>
+          </g>
+          <rect class="hot" id="hotDoor" tabindex="0" role="button" aria-label="소화전함 문 열기" x="56" y="114" width="144" height="222" fill="transparent"/>
+          <rect class="hot" id="hotHose" tabindex="0" role="button" aria-label="호스와 노즐 꺼내기" x="96" y="190" width="100" height="135" fill="transparent" style="display:none"/>
+          <circle class="hot" id="hotValve" tabindex="0" role="button" aria-label="앵글밸브 돌리기" cx="80" cy="160" r="26" fill="transparent" style="display:none"/>
         </g>
-        <rect class="hint-ring" data-hint="door" x="16" y="120" width="180" height="234" rx="8"/>
-        <rect class="hint-ring" data-hint="hose" x="64" y="194" width="124" height="142" rx="8"/>
-        <circle class="hint-ring" data-hint="valve" cx="52" cy="156" r="27"/>
+        <rect class="hint-ring" data-hint="door" x="50" y="108" width="156" height="234" rx="8"/>
+        <rect class="hint-ring" data-hint="hose" x="92" y="186" width="108" height="143" rx="8"/>
+        <circle class="hint-ring" data-hint="valve" cx="80" cy="160" r="29"/>
 
-        <!-- 펼친 호스 -->
-        <path id="hoseLine" d="M80 186 C 120 186, 110 400, 190 410 S 250 405, 262 402" fill="none" stroke="#ECEFF1" stroke-width="7" stroke-linecap="round" opacity="0"/>
-        <path id="hoseLineEdge" d="M80 186 C 120 186, 110 400, 190 410 S 250 405, 262 402" fill="none" stroke="#90A4AE" stroke-width="1" opacity="0"/>
-        <g id="nozzleOut" opacity="0" transform="rotate(-8 262 402)">
-          <rect x="258" y="397" width="26" height="10" rx="3" fill="#B0BEC5" stroke="#546E7A"/>
-          <rect x="282" y="395" width="8" height="14" rx="2" fill="#E53935"/>
+        <!-- 펼친 호스 (바닥에 그림자 + 캔버스 호스) -->
+        <path id="hoseShadow" d="M102 190 C 104 260, 112 330, 140 390 S 230 430, 228 416" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="10" stroke-linecap="round" filter="url(#blur2)" opacity="0" transform="translate(3 5)"/>
+        <path id="hoseLineEdge" d="M102 190 C 104 260, 112 330, 140 390 S 230 430, 228 416" fill="none" stroke="#9C927C" stroke-width="9" stroke-linecap="round"/>
+        <path id="hoseLine" d="M102 190 C 104 260, 112 330, 140 390 S 230 430, 228 416" fill="none" stroke="#F3EEE2" stroke-width="7" stroke-linecap="round"/>
+        <path id="hoseSheen" d="M102 190 C 104 260, 112 330, 140 390 S 230 430, 228 416" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0" transform="translate(-1 -2)"/>
+        <g id="nozzleOut" opacity="0">
+          <rect x="222" y="409" width="14" height="13" rx="2" fill="url(#brass)" stroke="#6B4C10" stroke-width=".6"/>
+          <path d="M236 410.5 L262 413 L262 418 L236 420.5 Z" fill="url(#chrome)" stroke="#6E777C" stroke-width=".6"/>
+          <rect x="261" y="411.5" width="5" height="8" rx="1" fill="#B71C1C"/>
         </g>
-        <!-- 물줄기 -->
-        <path id="water" d="M290 399 Q 320 380 340 395" fill="none" stroke="#4FC3F7" stroke-width="5" stroke-linecap="round" opacity="0" stroke-dasharray="6 6"/>
 
-        <!-- 화재 (휴지통) -->
+        <!-- 화재: 휴지통 -->
         <g id="fireZone">
-          <rect x="318" y="398" width="44" height="46" rx="4" fill="#6D4C41" stroke="#3E2723"/>
-          <g id="flames" style="transform-origin:340px 400px;transition:transform .2s linear">
-            <path class="flk" d="M318 400 C 316 370, 330 360, 330 336 C 340 352, 344 344, 342 322 C 356 342, 366 360, 362 400 Z" fill="url(#flameG)"/>
-            <path class="flk2" d="M326 400 C 326 382, 336 376, 338 360 C 346 374, 352 384, 352 400 Z" fill="#FFF3E0" opacity=".8"/>
+          <ellipse cx="342" cy="448" rx="30" ry="6" fill="#000" opacity=".25" filter="url(#blur2)"/>
+          <path d="M318 392 L366 392 L362 446 L322 446 Z" fill="url(#binG)" stroke="#3E4448" stroke-width="1"/>
+          <g stroke="#3E4448" stroke-opacity=".45" stroke-width="1"><line x1="326" y1="396" x2="328" y2="442"/><line x1="334" y1="396" x2="335" y2="442"/><line x1="342" y1="396" x2="342" y2="442"/><line x1="350" y1="396" x2="349" y2="442"/><line x1="358" y1="396" x2="356" y2="442"/></g>
+          <ellipse cx="342" cy="392" rx="24" ry="5" fill="#2E3236" stroke="#3E4448"/>
+          <g id="flames" filter="url(#turb)">
+            <path class="flick1" d="M314 394 C 306 366, 322 352, 318 326 C 332 342, 336 330, 334 300 C 352 324, 362 318, 360 290 C 376 322, 378 360, 370 394 Z" fill="url(#flOuter)"/>
+            <path class="flick2" d="M322 394 C 318 372, 330 362, 330 342 C 340 356, 346 344, 346 324 C 358 346, 366 368, 362 394 Z" fill="url(#flMid)"/>
+            <path class="flick3" d="M332 394 C 330 380, 338 372, 340 360 C 346 372, 352 380, 352 394 Z" fill="url(#flCore)" opacity=".95"/>
           </g>
-          <g id="smoke" fill="#9E9E9E" opacity=".35"><circle cx="336" cy="300" r="14"/><circle cx="350" cy="282" r="18"/><circle cx="330" cy="262" r="20"/></g>
-          <text x="340" y="458" font-size="9" text-anchor="middle" fill="#5d5345">화점</text>
+          <g id="embers" fill="#FFAB40">
+            <circle class="ember" cx="336" cy="330" r="1.4"/><circle class="ember" cx="350" cy="320" r="1.2"/><circle class="ember" cx="344" cy="340" r="1"/><circle class="ember" cx="356" cy="336" r="1.3"/>
+          </g>
+          <g class="smoke" id="smoke" fill="#6F7376" filter="url(#blur6)">
+            <circle cx="344" cy="300" r="14"/><circle cx="336" cy="296" r="12"/><circle cx="350" cy="292" r="15"/><circle cx="340" cy="304" r="13"/><circle cx="348" cy="298" r="11"/>
+          </g>
         </g>
-        <rect class="hot" id="hotFireBase" tabindex="0" role="button" aria-label="불의 밑부분(연소물) 조준" x="306" y="372" width="68" height="76" fill="transparent" style="display:none"/>
-        <rect class="hot" id="hotFireTop" tabindex="0" role="button" aria-label="불꽃 윗부분 조준" x="306" y="250" width="68" height="122" fill="transparent" style="display:none"/>
-        <rect class="hint-ring" data-hint="aim" x="304" y="370" width="72" height="80" rx="8"/>
+        <!-- 물줄기 / 수증기 -->
+        <path id="jetMist" d="M266 413 Q 302 392 336 398" fill="none" stroke="#B3E5FC" stroke-width="9" stroke-linecap="round" opacity="0" filter="url(#blur2)"/>
+        <path id="jet" d="M266 413 Q 302 392 336 398" fill="none" stroke="#29B6F6" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="12 5" opacity="0"/>
+        <g id="water"></g>
+        <g id="steam" fill="#FFFFFF"></g>
+        <rect x="0" y="0" width="400" height="470" fill="url(#vignette)"/>
 
-        <!-- 단계 안내 말풍선 -->
-        <g id="hoseHint" opacity="0"><text x="200" y="440" font-size="9" text-anchor="middle" fill="#5d5345">호스가 꺾이지 않게 펼쳐 둠</text></g>
+        <rect class="hot" id="hotFireBase" tabindex="0" role="button" aria-label="불의 밑부분(연소물) 조준" x="306" y="378" width="72" height="72" fill="transparent" style="display:none"/>
+        <rect class="hot" id="hotFireTop" tabindex="0" role="button" aria-label="불꽃 윗부분 조준" x="306" y="270" width="72" height="108" fill="transparent" style="display:none"/>
+        <rect class="hint-ring" data-hint="aim" x="304" y="376" width="76" height="76" rx="8"/>
       </svg>
+      </div>
 
-      <div class="fb info" id="fb" role="status" aria-live="polite"><strong>시작해 볼까요?</strong>불이 났습니다. 가장 먼저 해야 할 일을 그림에서 눌러 보세요.</div>
+      <div class="fb info" id="fb" role="status" aria-live="polite"><strong>시작해 볼까요?</strong>복도 휴지통에서 불이 났습니다. 가장 먼저 해야 할 일을 그림에서 눌러 보세요.</div>
       <div class="ctrl" id="valveCtrl" role="group" aria-label="밸브 돌릴 방향">
         <button id="ccwBtn">↺ 왼쪽(반시계)으로 돌리기</button>
         <button id="cwBtn">↻ 오른쪽(시계)으로 돌리기</button>
       </div>
       <div class="ctrl" id="sprayCtrl">
         <button class="primary" id="sprayBtn">💧 꾹 누르고 있으면 방수</button>
+        <div class="meter" aria-hidden="true"><i id="fireMeter"></i></div>
       </div>
 
       <div class="bar">
@@ -234,7 +338,7 @@ a{color:var(--blue)}
       </div>
     </section>
 
-    <section class="card" aria-label="진행 단계와 피드백">
+    <section class="card" aria-label="진행 단계">
       <ol class="steps" id="steps">
         <li data-i="0"><span class="n">1</span><div><b>비상벨(발신기) 누르기</b><small>주변에 화재를 알리고 119에 신고</small></div></li>
         <li data-i="1"><span class="n">2</span><div><b>함을 열고 호스·노즐 꺼내기</b><small>문 열기 → 노즐을 잡고 호스를 화점 가까이 펼치기</small></div></li>
@@ -264,7 +368,6 @@ a{color:var(--blue)}
           </ol>
         </div>
       </details>
-
       <details>
         <summary>근거 자료</summary>
         <div class="src">
@@ -286,11 +389,12 @@ a{color:var(--blue)}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const STEP_NAMES = ['비상벨','호스','밸브','방수'];
-  // 세부 동작 순서
+  const SVGNS = 'http://www.w3.org/2000/svg';
   const ACTIONS = ['alarm','door','hose','valve','aim','spray'];
   const STEP_OF = {alarm:0, door:1, hose:1, valve:2, aim:3, spray:3};
-  let pos, mistakes, valveTurns, fire, startAt, holding, rafId, soundOn = true, audioCtx, bellTimer;
+  const TIP = {x:266, y:413};        // 조준 후 노즐 끝
+  const BASE = {x:336, y:398};       // 불의 밑부분(연소물)
+  let pos, mistakes, valveTurns, fire, startAt, holding, rafId, soundOn = true, audioCtx, bellTimer, drops = [], puffs = [];
 
   const msgs = {
     noAlarm: ['잠깐! 먼저 알리세요', '불을 끄기 전에 발신기(비상벨)를 눌러 주변에 화재를 알리고 119에 신고되도록 해야 합니다. 혼자 끄다 대피가 늦어지는 것이 가장 위험해요.'],
@@ -302,11 +406,6 @@ a{color:var(--blue)}
     aimTop: ['불꽃이 아니라 밑부분을', '불꽃 윗부분에 뿌리면 물이 대부분 흩어집니다. 타고 있는 물건(불의 밑부분)을 겨누세요.'],
   };
 
-  const PHOTO_LABEL=['상황 발생','1. 비상벨','2. 호스 전개','3. 밸브 개방','4. 방수'];
-  function photo(k){
-    document.querySelectorAll('#photo img').forEach(im=>im.classList.toggle('on', +im.dataset.k===k));
-    $('photoBadge').textContent = PHOTO_LABEL[k];
-  }
   function feedback(kind, title, body){
     const fb = $('fb');
     fb.className = 'fb ' + kind;
@@ -318,6 +417,7 @@ a{color:var(--blue)}
     $('meta').textContent = '실수 ' + mistakes + '회';
     const [t,b] = msgs[key];
     feedback('bad', '✕ ' + t, b);
+    const w = $('sceneWrap'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
     if (navigator.vibrate) navigator.vibrate(80);
     beep(180, .15, 'square');
   }
@@ -329,7 +429,7 @@ a{color:var(--blue)}
       li.classList.toggle('cur', pos < ACTIONS.length && i === cur);
     });
     const h = pos < ACTIONS.length ? ACTIONS[pos] : null;
-    document.querySelectorAll('.hint-ring').forEach(r => r.classList.toggle('on', r.dataset.hint === h || (h==='spray' && r.dataset.hint==='aim' && false)));
+    document.querySelectorAll('.hint-ring').forEach(r => r.classList.toggle('on', r.dataset.hint === h));
   }
 
   // ---- 소리 ----
@@ -341,13 +441,44 @@ a{color:var(--blue)}
     o.connect(g); g.connect(c.destination); o.start();
     g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur); o.stop(c.currentTime + dur);
   }
+  let noiseNode;
+  function waterSound(on){
+    const c = ctx(); if(!c) return;
+    if(on && soundOn && !noiseNode){
+      const buf = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type='bandpass'; f.frequency.value = 1400; f.Q.value = .6;
+      const g = c.createGain(); g.gain.value = .05;
+      src.connect(f); f.connect(g); g.connect(c.destination); src.start(); noiseNode = src;
+    } else if(!on && noiseNode){ noiseNode.stop(); noiseNode = null; }
+  }
   function startBell(){
     let t = 0;
+    document.body.classList.add('flash');
     bellTimer = setInterval(() => {
-      t++; $('waves').setAttribute('opacity', t % 2 ? 1 : .3);
-      $('lampGlow').setAttribute('opacity', t % 2 ? .95 : .4);
-      if (t <= 10) beep(t % 2 ? 1250 : 1050, .09, 'triangle', .05);
+      t++; $('waves').setAttribute('opacity', t % 2 ? 1 : .25);
+      $('lampGlow').setAttribute('opacity', t % 2 ? 1 : .45);
+      if (t <= 12) beep(t % 2 ? 1250 : 1050, .09, 'triangle', .05);
     }, 120);
+  }
+  function stopBell(){ clearInterval(bellTimer); document.body.classList.remove('flash'); }
+
+  // ---- 호스 펼침 ----
+  const hosePaths = ['hoseLine','hoseLineEdge','hoseSheen'].map($);
+  let hoseLen = 0;
+  function hoseHidden(){
+    hoseLen = $('hoseLine').getTotalLength();
+    hosePaths.concat($('hoseShadow')).forEach(p => {
+      p.style.transition = 'none';
+      p.style.strokeDasharray = hoseLen; p.style.strokeDashoffset = hoseLen;
+      void p.getBoundingClientRect(); p.style.transition = '';
+    });
+    $('hoseShadow').setAttribute('opacity', 0);
+  }
+  function hoseDeploy(){
+    $('hoseShadow').setAttribute('opacity', 1);
+    hosePaths.concat($('hoseShadow')).forEach(p => p.style.strokeDashoffset = 0);
   }
 
   // ---- 동작 ----
@@ -355,7 +486,6 @@ a{color:var(--blue)}
     if (pos >= ACTIONS.length) return;
     const need = ACTIONS[pos];
     if (a === need){ return doAction(a); }
-    // 이미 한 동작 다시 누름 → 무시
     if (ACTIONS.indexOf(a) < pos) return;
     if (pos === 0) return wrong('noAlarm');
     if (need === 'door') return wrong('noDoor');
@@ -366,29 +496,33 @@ a{color:var(--blue)}
   function doAction(a){
     pos++;
     if (a === 'alarm'){
+      $('alarmBtn').style.transform = 'scale(.82)';
       $('alarmBtn').setAttribute('fill', '#B71C1C');
-      startBell(); startAt = startAt || Date.now(); photo(1);
-      feedback('ok', '✓ 경보 울림', '좋아요. 주변 사람들이 대피를 시작하고 119 신고가 이뤄지도록 합니다. 이제 소화전함을 여세요.');
+      startBell(); startAt = startAt || Date.now();
+      feedback('ok', '✓ 경보 울림', '좋아요. 표시등이 켜지고 경종이 울려 주변 사람들이 대피를 시작합니다. 119 신고도 확인하세요. 이제 소화전함을 여세요.');
       $('hotDoor').style.display = '';
     } else if (a === 'door'){
-      $('door').style.transform = 'scaleX(.1)';
+      $('door').style.opacity = 0;
+      document.body.classList.add('door-open');
+      beep(140, .12, 'sawtooth', .03);
       $('hotDoor').style.display = 'none';
       $('hotHose').style.display = ''; $('hotValve').style.display = '';
-      feedback('ok', '✓ 문 열림', '안에 앵글밸브와 접힌 호스, 노즐이 보입니다. 다음은 무엇을 할까요?');
+      feedback('ok', '✓ 문 열림', '안에 앵글밸브(빨간 손잡이), 접힌 호스, 노즐이 보입니다. 다음은 무엇을 할까요?');
     } else if (a === 'hose'){
-      $('hoseRack').setAttribute('opacity', .25);
-      ['hoseLine','hoseLineEdge','nozzleOut','hoseHint'].forEach(id => $(id).setAttribute('opacity', 1));
-      $('hotHose').style.display = 'none'; photo(2);
+      $('hoseRack').style.transition = 'opacity .8s'; $('hoseRack').setAttribute('opacity', .18);
+      hoseDeploy();
+      setTimeout(() => $('nozzleOut').setAttribute('opacity', 1), 900);
+      $('hotHose').style.display = 'none';
       $('hotFireBase').style.display = ''; $('hotFireTop').style.display = '';
-      feedback('ok', '✓ 호스 전개', '노즐을 잡고 호스를 화점 가까이 꺾이지 않게 펼쳤습니다. 이제 밸브를 여세요.');
+      feedback('ok', '✓ 호스 전개', '노즐을 잡고 호스를 화점 가까이, 꺾이지 않게 펼쳤습니다. 이제 물을 보내야 해요.');
     } else if (a === 'valve'){
-      pos--; // 방향 선택 후 진행
+      pos--;
       $('valveCtrl').classList.add('on');
       feedback('info', '밸브를 어느 쪽으로 돌릴까요?', '아래 버튼으로 돌려 보세요. 끝까지 열려면 여러 번 돌려야 합니다.');
       return renderSteps();
     } else if (a === 'aim'){
       $('hotFireBase').style.display = 'none'; $('hotFireTop').style.display = 'none';
-      $('nozzleOut').setAttribute('transform', 'rotate(-2 262 402)');
+      $('nozzleOut').style.transform = 'rotate(-7deg)';
       $('sprayCtrl').classList.add('on');
       feedback('ok', '✓ 조준 완료', '두 손으로 노즐을 단단히 잡으세요(물 압력의 반동이 큽니다). 아래 버튼을 꾹 누르고 있으면 방수합니다.');
     }
@@ -398,49 +532,94 @@ a{color:var(--blue)}
   function turn(dir){
     if (dir === 'cw') return wrong('cw');
     valveTurns++;
-    $('wheel').setAttribute('transform', 'rotate(' + (-120 * valveTurns) + ' 52 156)');
+    $('wheel').style.transform = 'rotate(' + (-120 * valveTurns) + 'deg)';
     beep(300 + valveTurns * 60, .08, 'sine', .05);
     if (valveTurns < 3){
       feedback('info', '↺ 도는 중 (' + valveTurns + '/3)', '맞는 방향이에요. 조금 더 돌리세요.');
     } else {
       $('valveCtrl').classList.remove('on'); $('hotValve').style.display = 'none';
-      $('hoseLine').setAttribute('stroke-width', 9); photo(3);
+      $('hoseLine').setAttribute('stroke-width', 10); $('hoseLineEdge').setAttribute('stroke-width', 12);
+      $('hoseSheen').setAttribute('opacity', .7);
       pos++;
-      feedback('ok', '✓ 밸브 개방', '호스에 물이 찼습니다. 이제 노즐을 화점에 겨누세요. 어디를 겨눠야 할까요?');
+      feedback('ok', '✓ 밸브 개방', '납작하던 호스에 물이 차서 둥글게 부풀었습니다. 이제 노즐을 화점에 겨누세요. 어디를 겨눠야 할까요?');
       renderSteps();
     }
   }
 
-  function sprayTick(){
-    if (!holding) return;
-    fire = Math.max(0, fire - 0.006);
-    $('flames').style.transform = 'scale(' + (0.15 + fire * 0.85) + ',' + (0.1 + fire * 0.9) + ')';
-    $('smoke').setAttribute('opacity', (0.35 * fire + 0.15).toFixed(2));
-    const wd = $('water'); wd.setAttribute('stroke-dashoffset', (performance.now() / 20) % 12 * -1);
-    if (fire <= 0) return finish();
-    rafId = requestAnimationFrame(sprayTick);
+  // ---- 물줄기 입자 ----
+  function spawnDrop(){
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('r', (1.3 + Math.random()*1.6).toFixed(2));
+    c.setAttribute('fill', Math.random() < .3 ? '#E1F5FE' : '#4FC3F7');
+    c.setAttribute('opacity', .9);
+    $('water').appendChild(c);
+    const t = 26 + Math.random()*6;  // 도착까지 프레임 수
+    const tx = BASE.x + (Math.random()-.5)*14, ty = BASE.y + (Math.random()-.5)*8;
+    const g = .12;
+    drops.push({el:c, x:TIP.x, y:TIP.y, vx:(tx-TIP.x)/t, vy:(ty-TIP.y)/t - g*t/2, g, life:t});
+  }
+  function spawnPuff(x, y){
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('r', 4); c.setAttribute('opacity', .55); c.setAttribute('filter', 'url(#blur2)');
+    $('steam').appendChild(c);
+    puffs.push({el:c, x, y, r:4, o:.55});
+  }
+  function stepParticles(){
+    for (let i = drops.length-1; i >= 0; i--){
+      const d = drops[i]; d.x += d.vx; d.y += d.vy; d.vy += d.g; d.life--;
+      d.el.setAttribute('cx', d.x.toFixed(1)); d.el.setAttribute('cy', d.y.toFixed(1));
+      if (d.life <= 0){ if (Math.random() < .25 && fire > 0) spawnPuff(d.x, d.y); d.el.remove(); drops.splice(i,1); }
+    }
+    for (let i = puffs.length-1; i >= 0; i--){
+      const p = puffs[i]; p.y -= .9; p.x -= .25; p.r += .45; p.o -= .012;
+      p.el.setAttribute('cx', p.x.toFixed(1)); p.el.setAttribute('cy', p.y.toFixed(1)); p.el.setAttribute('r', p.r.toFixed(1)); p.el.setAttribute('opacity', Math.max(p.o,0).toFixed(2));
+      if (p.o <= 0){ p.el.remove(); puffs.splice(i,1); }
+    }
+  }
+  function setFire(level){
+    const s = .08 + level * .92;
+    $('flames').style.transform = 'scale(' + (0.35 + level*.65).toFixed(3) + ',' + s.toFixed(3) + ')';
+    $('wallGlow').setAttribute('opacity', level.toFixed(2));
+    $('embers').setAttribute('opacity', level.toFixed(2));
+    $('smoke').setAttribute('opacity', (0.25 + level*.75).toFixed(2));
+    $('fireMeter').style.width = (level*100).toFixed(0) + '%';
+  }
+  function loop(){
+    if (holding){
+      for (let k=0;k<2;k++) spawnDrop();
+      fire = Math.max(0, fire - 0.0055);
+      setFire(fire);
+      if (fire <= 0){ stepParticles(); return finish(); }
+    }
+    stepParticles();
+    if (holding || drops.length || puffs.length) rafId = requestAnimationFrame(loop);
+    else rafId = null;
   }
   function holdStart(e){
     if (e) e.preventDefault();
     if (pos !== ACTIONS.length - 1 || holding) return;
-    holding = true; $('sprayBtn').classList.add('holding');
-    $('water').setAttribute('opacity', 1); photo(4);
+    holding = true; $('sprayBtn').classList.add('holding'); $('jet').classList.add('on'); $('jetMist').classList.add('on');
+    waterSound(true);
     feedback('info', '방수 중…', '버튼에서 손을 떼지 말고 불이 꺼질 때까지 유지하세요.');
-    rafId = requestAnimationFrame(sprayTick);
+    if (!rafId) rafId = requestAnimationFrame(loop);
   }
   function holdEnd(){
     if (!holding) return;
-    holding = false; cancelAnimationFrame(rafId);
-    $('sprayBtn').classList.remove('holding'); $('water').setAttribute('opacity', 0);
+    holding = false; waterSound(false); jetOff();
+    $('sprayBtn').classList.remove('holding');
     if (fire > 0) feedback('warn', '불이 아직 남아 있어요', '다시 꾹 눌러 끝까지 방수하세요.');
   }
+  function jetOff(){ $('jet').classList.remove('on'); $('jetMist').classList.remove('on'); }
   function finish(){
-    holding = false; pos = ACTIONS.length;
-    $('sprayCtrl').classList.remove('on'); $('water').setAttribute('opacity', 0);
-    $('flames').style.display = 'none'; $('smoke').setAttribute('opacity', 0);
-    clearInterval(bellTimer);
+    holding = false; waterSound(false); jetOff(); pos = ACTIONS.length;
+    $('smoke').style.transition = 'opacity 2s'; $('smoke').setAttribute('opacity', 0);
+    $('sprayCtrl').classList.remove('on');
+    $('flames').style.display = 'none'; $('embers').style.display = 'none';
+    stopBell();
+    for (let i=0;i<8;i++) spawnPuff(330 + Math.random()*20, 390 - Math.random()*10);
+    if (!rafId) rafId = requestAnimationFrame(loop);
     const sec = Math.round((Date.now() - startAt) / 1000);
-    feedback('ok', '✓ 진화 완료', '모든 단계를 마쳤습니다.');
+    feedback('ok', '✓ 진화 완료', '모든 단계를 마쳤습니다. 결과는 오른쪽(휴대폰은 아래)에 있어요.');
     $('resultTitle').textContent = mistakes === 0 ? '완벽해요! 실수 없이 진화했습니다' : '진화 완료 (실수 ' + mistakes + '회)';
     $('resultBody').innerHTML = '<p style="margin:0;font-size:.9rem;color:var(--ink-2)">걸린 시간 ' + sec + '초' +
       (mistakes ? ' · 틀린 부분은 위 단계 설명을 다시 읽고 한 번 더 해 보세요.' : ' · 실제 소화전함 앞에서도 순서를 떠올려 보세요.') + '</p>';
@@ -450,21 +629,23 @@ a{color:var(--blue)}
   }
 
   function reset(){
-    photo(0);
     pos = 0; mistakes = 0; valveTurns = 0; fire = 1; startAt = 0; holding = false;
-    clearInterval(bellTimer); cancelAnimationFrame(rafId);
+    stopBell(); cancelAnimationFrame(rafId); rafId = null; waterSound(false);
+    drops.forEach(d => d.el.remove()); puffs.forEach(p => p.el.remove()); drops = []; puffs = [];
     $('meta').textContent = '실수 0회';
-    $('alarmBtn').setAttribute('fill', '#FFCDD2'); $('waves').setAttribute('opacity', 0); $('lampGlow').setAttribute('opacity', .35);
-    $('door').style.transform = ''; $('hoseRack').setAttribute('opacity', 1);
-    ['hoseLine','hoseLineEdge','nozzleOut','hoseHint','water'].forEach(id => $(id).setAttribute('opacity', 0));
-    $('hoseLine').setAttribute('stroke-width', 7);
-    $('nozzleOut').setAttribute('transform', 'rotate(-8 262 402)');
-    $('wheel').setAttribute('transform', 'rotate(0 52 156)');
-    $('flames').style.display = ''; $('flames').style.transform = ''; $('smoke').setAttribute('opacity', .35);
+    $('alarmBtn').setAttribute('fill', '#E53935'); $('alarmBtn').style.transform = '';
+    $('waves').setAttribute('opacity', 0); $('lampGlow').setAttribute('opacity', 0);
+    $('door').style.opacity = 1; document.body.classList.remove('door-open');
+    $('hoseRack').style.transition = 'none'; $('hoseRack').setAttribute('opacity', 1);
+    hoseHidden();
+    $('hoseLine').setAttribute('stroke-width', 7); $('hoseLineEdge').setAttribute('stroke-width', 9); $('hoseSheen').setAttribute('opacity', 0);
+    $('nozzleOut').setAttribute('opacity', 0); $('nozzleOut').style.transform = '';
+    $('wheel').style.transform = '';
+    $('flames').style.display = ''; $('embers').style.display = ''; jetOff(); $('smoke').style.transition = 'none'; setFire(1);
     ['hotHose','hotValve','hotFireBase','hotFireTop'].forEach(id => $(id).style.display = 'none');
     $('hotDoor').style.display = '';
     $('valveCtrl').classList.remove('on'); $('sprayCtrl').classList.remove('on'); $('result').classList.remove('on');
-    feedback('info', '시작해 볼까요?', '불이 났습니다. 가장 먼저 해야 할 일을 그림에서 눌러 보세요.');
+    feedback('info', '시작해 볼까요?', '복도 휴지통에서 불이 났습니다. 가장 먼저 해야 할 일을 그림에서 눌러 보세요.');
     renderSteps();
   }
 
@@ -484,7 +665,7 @@ a{color:var(--blue)}
   $('cwBtn').addEventListener('click', () => turn('cw'));
   const sb = $('sprayBtn');
   sb.addEventListener('pointerdown', e => { sb.setPointerCapture && sb.setPointerCapture(e.pointerId); holdStart(e); });
-  ['pointerup','pointercancel','pointerleave'].forEach(ev => sb.addEventListener(ev, holdEnd));
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev => sb.addEventListener(ev, holdEnd));
   sb.addEventListener('contextmenu', e => e.preventDefault());
   sb.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) holdStart(e); });
   sb.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') holdEnd(); });
@@ -497,10 +678,8 @@ a{color:var(--blue)}
   $('soundBtn').addEventListener('click', e => {
     soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', soundOn);
     e.currentTarget.textContent = soundOn ? '소리 켬' : '소리 끔';
+    if (!soundOn) waterSound(false);
   });
-  // 불꽃 흔들림
-  let tk = 0; setInterval(() => { tk++; const f = document.querySelector('.flk'); if (f) f.setAttribute('transform', 'translate(340 400) skewX(' + (Math.sin(tk/2)*4).toFixed(1) + ') translate(-340 -400)'); }, 90);
-
   reset();
 })();
 </script>
